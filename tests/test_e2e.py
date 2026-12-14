@@ -1,4 +1,6 @@
 """End-to-end checks for Realms of the Forgotten (Playwright, Chromium)."""
+import math
+
 from playwright.sync_api import expect
 
 
@@ -19,6 +21,37 @@ def _new_mage(server_url, page, name="Aelwyn"):
     page.locator('[data-job="mage"]').click()
     page.locator("#begin-game").click()
     expect(page.locator("#hud")).to_be_visible()
+
+
+def _walk_to_npc(page, npc_id, tolerance=3.5):
+    """Walk toward an NPC using the live world coordinates, with held keys."""
+    for _ in range(45):
+        state = page.evaluate(
+            """npcId => {
+              const game = window.__APP.game;
+              const npc = game.npcs.find(actor => actor.id === npcId);
+              return { x: game.player.x, z: game.player.z, npcX: npc.x, npcZ: npc.z };
+            }""",
+            npc_id,
+        )
+        dx, dz = state["npcX"] - state["x"], state["npcZ"] - state["z"]
+        if math.hypot(dx, dz) <= tolerance:
+            return
+        keys = []
+        if dz < -0.3:
+            keys.append("w")
+        elif dz > 0.3:
+            keys.append("s")
+        if dx < -0.3:
+            keys.append("a")
+        elif dx > 0.3:
+            keys.append("d")
+        for key in keys:
+            page.keyboard.down(key)
+        page.wait_for_timeout(120)
+        for key in keys:
+            page.keyboard.up(key)
+    raise AssertionError(f"Could not walk near {npc_id}; last position was {state}")
 
 
 def test_title_screen_and_language_toggle(server_url, page, shot):
@@ -43,13 +76,7 @@ def test_character_creation_and_hud(server_url, page, shot):
 
 def test_first_quest_dialogue_advances_campaign(server_url, page, shot):
     _new_mage(server_url, page, "Mira")
-    # The hero starts a short walk from the elder. Walk to the marker and interact.
-    page.keyboard.down("w")
-    page.wait_for_timeout(2600)
-    page.keyboard.up("w")
-    page.keyboard.down("a")
-    page.wait_for_timeout(1300)
-    page.keyboard.up("a")
+    _walk_to_npc(page, "elder")
     expect(page.locator("#interact-hint")).to_be_visible(timeout=7000)
     page.keyboard.press("e")
     expect(page.locator("#dialog")).to_be_visible(timeout=5000)
