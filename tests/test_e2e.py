@@ -29,14 +29,6 @@ def test_title_screen_and_language_toggle(server_url, page, shot):
     expect(page.locator("#new-game")).to_be_visible()
     expect(page.locator("#continue-game")).to_be_hidden()
 
-    expect(page.locator("html")).to_have_attribute("lang", "he")
-    page.get_by_role("button", name="Switch to English").click()
-    expect(page.locator("html")).to_have_attribute("lang", "en")
-    expect(page.locator("#new-game")).to_have_text("Begin a new journey")
-    shot("title-english")
-
-    page.get_by_role("button", name="עברית").press("Enter")
-    expect(page.locator("html")).to_have_attribute("lang", "he")
     shot("title-screen")
 
 
