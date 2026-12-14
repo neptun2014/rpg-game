@@ -385,6 +385,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .phone-ui .hotbar.expanded .skill-slot { width: clamp(30px, 8.2vw, 44px); height: 38px; }
 .phone-ui .hotbar .skill-slot.empty { display: none; }
 .touch-zoom-buttons { display: none; }
+.desktop-zoom-buttons { position: absolute; top: 46%; right: clamp(16px, 2vw, 28px); display: flex; flex-direction: column; gap: 7px; pointer-events: auto; z-index: 6; }
+.desktop-zoom-buttons button { width: 38px; height: 38px; border: 1px solid #e9cd886e; border-radius: 50%; color: #f3e3b7; background: #182723e8; font-size: 22px; cursor: pointer; }
+.desktop-zoom-buttons button:hover { border-color: #e9cd88; background: #22332deF; }
+.phone-ui .desktop-zoom-buttons { display: none; }
 .phone-ui .touch-zoom-buttons { position: absolute; display: flex; gap: 6px; left: calc(var(--touch-edge-left) + var(--touch-pad) + 10px); bottom: calc(var(--touch-bottom) + 8px); pointer-events: auto; z-index: 6; }
 .phone-ui .touch-zoom-buttons button { width: 40px; height: 40px; border: 1px solid #e9cd886e; border-radius: 12px; color: #f3e3b7; background: #182723e8; font-size: 23px; touch-action: manipulation; }
 .phone-ui .interact-hint { bottom: calc(var(--touch-bottom) + max(var(--touch-pad), calc(var(--touch-key) * 2 + 6px)) + 49px); }

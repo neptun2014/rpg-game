@@ -7,9 +7,9 @@
   <meta name="description" content="Realms of the Forgotten — a story-rich, browser-based 2D fantasy RPG." />
   <title>Realms of the Forgotten</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="styles.css?v=20261214-art-refresh" />
+  <link rel="stylesheet" href="styles.css?v=20261214-desktop-zoom" />
   <script type="importmap">
-  { "imports": { "app": "./main.js?v=20261214-art-refresh" } }
+  { "imports": { "app": "./main.js?v=20261214-desktop-zoom" } }
   </script>
 </head>
 <body>
@@ -92,6 +92,10 @@
       <div class="touch-zoom-buttons" aria-label="זום">
         <button type="button" data-touch-action="zoom-in" data-i18n-label="touchZoomIn" aria-label="קירוב">＋</button>
         <button type="button" data-touch-action="zoom-out" data-i18n-label="touchZoomOut" aria-label="הרחקה">−</button>
+      </div>
+      <div class="desktop-zoom-buttons" aria-label="זום">
+        <button type="button" data-desktop-zoom="in" aria-label="קירוב">＋</button>
+        <button type="button" data-desktop-zoom="out" aria-label="הרחקה">−</button>
       </div>
       <div id="interact-hint" class="interact-hint hidden"><kbd>E</kbd><span id="interact-label"></span></div>
       <div id="crosshair" class="crosshair hidden"><i></i><i></i><i></i><i></i></div>

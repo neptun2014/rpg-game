@@ -1,4 +1,4 @@
-import { createRenderer } from "./game/renderer.js?v=20261214-art-refresh";
+import { createRenderer } from "./game/renderer.js?v=20261214-desktop-zoom";
 import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js";
 import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js";
 import { createWorld } from "./game/world.js";
@@ -245,6 +245,12 @@ export async function init() {
   }
 
   const canUseTouchControls = () => !!game && !game.defeated && !ui.currentPanel && ui.dialog.classList.contains("hidden");
+  document.querySelectorAll("[data-desktop-zoom]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (!canUseTouchControls()) return;
+      game.zoomBy(button.dataset.desktopZoom === "in" ? -55 : 55);
+    });
+  });
   if (phoneMode) {
     phoneControls = bindPhoneControls(document.querySelector("#hud"), {
       canPlay: canUseTouchControls,
@@ -263,7 +269,7 @@ export async function init() {
   canvas.addEventListener("wheel", (event) => {
     if (!game) return;
     event.preventDefault();
-    game.zoomBy(event.deltaY);
+    game.zoomBy(event.deltaY * 0.55);
   }, { passive: false });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("pointerdown", (event) => {
