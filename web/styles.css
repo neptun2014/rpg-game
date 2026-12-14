@@ -384,8 +384,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .phone-ui .hotbar .skill-slot { width: 39px; height: 39px; }
 .phone-ui .hotbar.expanded .skill-slot { width: clamp(30px, 8.2vw, 44px); height: 38px; }
 .phone-ui .hotbar .skill-slot.empty { display: none; }
-.phone-ui .touch-buttons [data-touch-action="zoom-in"], .phone-ui .touch-buttons [data-touch-action="zoom-out"] { position: absolute; left: calc(var(--touch-edge-left) + var(--touch-pad) + 8px); bottom: calc(var(--touch-bottom) + 12px); width: 38px; height: 38px; }
-.phone-ui .touch-buttons [data-touch-action="zoom-out"] { left: calc(var(--touch-edge-left) + var(--touch-pad) + 52px); }
+.touch-zoom-buttons { display: none; }
+.phone-ui .touch-zoom-buttons { position: absolute; display: flex; gap: 6px; left: calc(var(--touch-edge-left) + var(--touch-pad) + 10px); bottom: calc(var(--touch-bottom) + 8px); pointer-events: auto; z-index: 4; }
+.phone-ui .touch-zoom-buttons button { width: 40px; height: 40px; border: 1px solid #e9cd886e; border-radius: 12px; color: #f3e3b7; background: #182723e8; font-size: 23px; touch-action: manipulation; }
 .phone-ui .interact-hint { bottom: calc(var(--touch-bottom) + max(var(--touch-pad), calc(var(--touch-key) * 2 + 6px)) + 49px); }
 .phone-ui .toast-stack { top: calc(var(--phone-top) + 82px); }
 .phone-ui .touch-controls {
@@ -455,8 +456,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     bottom: var(--touch-bottom);
   }
   .phone-ui .hotbar.expanded .skill-slot { width: 33px; height: 38px; }
-  .phone-ui .touch-buttons [data-touch-action="zoom-in"], .phone-ui .touch-buttons [data-touch-action="zoom-out"] { left: auto; right: calc(var(--touch-edge-right) + var(--touch-key) * 3 + 12px); bottom: calc(var(--touch-bottom) + 2px); }
-  .phone-ui .touch-buttons [data-touch-action="zoom-out"] { right: calc(var(--touch-edge-right) + var(--touch-key) * 3 + 56px); }
+  .phone-ui .touch-zoom-buttons { left: calc(var(--touch-edge-left) + var(--touch-pad) + 10px); bottom: var(--touch-bottom); }
   .phone-ui .interact-hint { bottom: calc(var(--touch-bottom) + 92px); }
   .phone-ui .title-screen { padding-top: max(8px, env(safe-area-inset-top)); }
 }
