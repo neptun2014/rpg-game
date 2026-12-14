@@ -1,6 +1,7 @@
-import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js";
-import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js";
+import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261214-economy-alchemy";
+import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261214-economy-alchemy";
 import { GameAudio } from "./audio.js";
+import { ingredients, matchPotion, potions } from "./alchemy.js?v=20261214-economy-alchemy";
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -31,12 +32,12 @@ export function newSave(name, jobId, slot = 0, appearance = "dawn", campaignId =
   const job = jobs.find((entry) => entry.id === jobId) || jobs[0];
   const campaign = campaignById(campaignId);
   return {
-    version: 4, slot, name: String(name || "Wayfarer").trim().slice(0, 18), job: job.id, appearance,
+    version: 5, slot, name: String(name || "Wayfarer").trim().slice(0, 18), job: job.id, appearance,
     campaign: campaign.id, level: campaign.level, xp: 0, skillPoints: campaign.points,
     gold: campaign.gold, hp: job.stats.hp + (campaign.level - 1) * 10, mp: job.stats.mp + (campaign.level - 1) * 5,
     stamina: 100, zone: campaign.zone, x: 0, z: campaign.z, yaw: Math.PI, questIndex: 0,
     questCompleted: [], kills: 0, crystals: [], choice: null, stats: { distance: 0, attacked: false, cast: false, dodged: false, training: { distance: 0, attacked: false, cast: false, dodged: false }, wildlife: 0, runes: [], altars: [], inscription: false, bossKills: [] },
-    side: {}, inventory: { ...freshInventory(), potion: campaign.tonics }, equipment: { weapon: campaign.id === "siege" ? "Archive steel" : null, armor: null }, perks: [], learnedSkills: [], skillLoadout: [...(skillsByJob[job.id] || skillsByJob.warrior)], openedChests: [], dead: [], achievements: [], settings: { lang: "he", quality: "high", sensitivity: 0.8, shake: true, sound: true },
+    side: {}, inventory: { ...freshInventory(), potion: campaign.tonics }, alchemy: { level: 1, xp: 0, recipes: [], knownTraits: [], activeEffects: [], stationTier: 0 }, reputation: {}, merchantStock: {}, equipment: { weapon: campaign.id === "siege" ? "Archive steel" : null, armor: null }, perks: [], learnedSkills: [], skillLoadout: [...(skillsByJob[job.id] || skillsByJob.warrior)], openedChests: [], dead: [], achievements: [], settings: { lang: "he", quality: "high", sensitivity: 0.8, shake: true, sound: true },
     createdAt: Date.now(), savedAt: Date.now(), seed: 7429,
     skillSlots: baseSkillSlots, perkRanks: {}, campaignProgress: {}, campaignSwitchUnlocked: false,
   };
@@ -93,6 +94,12 @@ export class RPGGame {
     this.campaign = campaignById(save.campaign);
     this.save.campaign = this.campaign.id;
     this.save.learnedSkills = Array.isArray(this.save.learnedSkills) ? this.save.learnedSkills : [];
+    this.save.alchemy = { level: 1, xp: 0, recipes: [], knownTraits: [], activeEffects: [], stationTier: 0, ...(save.alchemy || {}) };
+    this.save.alchemy.recipes = Array.isArray(this.save.alchemy.recipes) ? this.save.alchemy.recipes : [];
+    this.save.alchemy.knownTraits = Array.isArray(this.save.alchemy.knownTraits) ? this.save.alchemy.knownTraits : [];
+    this.save.alchemy.activeEffects = Array.isArray(this.save.alchemy.activeEffects) ? this.save.alchemy.activeEffects : [];
+    this.save.reputation = { ...(save.reputation || {}) };
+    this.save.merchantStock = { ...(save.merchantStock || {}) };
     this.save.skillSlots = skillSlotLimit(save);
     this.save.skillLoadout = restoreSkillLoadout(save);
     this.save.perkRanks = { ...save.perkRanks };
@@ -142,6 +149,15 @@ export class RPGGame {
       const kind = i % 4 === 0 ? "herb" : i % 4 === 1 ? "mote" : i % 4 === 2 ? "shard" : "ore";
       return { id: `${this.zoneIndex}-${kind}-${i}`, kind, x, z, bob: i * 1.6, collected: this.save.inventory[`found:${this.zoneIndex}-${kind}-${i}`] === 1 };
     }).filter((item) => !item.collected);
+    const ingredientSpots = [[-26, -8], [26, -7], [-28, 20], [27, 28], [-18, 34]];
+    for (const ingredient of ingredients.filter(item => item.zone === this.zoneIndex)) {
+      const index = ingredients.filter(item => item.zone === this.zoneIndex).indexOf(ingredient);
+      const id = `ingredient-${ingredient.id}`;
+      if (this.save.inventory[`found:${this.zoneIndex}-${id}`]) continue;
+      const [x, z] = ingredientSpots[index % ingredientSpots.length];
+      const tint = ["#8fd69b", "#b68de0", "#77d5dc", "#efd078"][ingredient.rarity - 1] || "#efd078";
+      this.pickups.push({ id: `${this.zoneIndex}-${id}`, kind: "ingredient", ingredientId: ingredient.id, name: ingredient.name, color: tint, x, z, bob: index * 1.2, collected: false });
+    }
     const chestPos = [[20, 26], [-24, -30], [23, -25]][this.zoneIndex % 3];
     this.chest = { id: `chest-${this.zoneIndex}`, x: chestPos[0], z: chestPos[1], opened: this.save.openedChests.includes(this.zoneIndex) };
   }
@@ -389,6 +405,9 @@ export class RPGGame {
   update(dt, input = {}) {
     if (this.defeated) return;
     dt = Math.min(dt, 0.05); this.elapsed += dt; this.time = (this.time + dt / 240) % 1;
+    const alchemy = this.save.alchemy;
+    alchemy.activeEffects = (alchemy.activeEffects || []).filter(effect => effect.remaining > 0);
+    for (const effect of alchemy.activeEffects) { effect.remaining = Math.max(0, effect.remaining - dt); if (effect.effect === "regen") this.save.hp = Math.min(this.maxHp(), this.save.hp + effect.power * dt); }
     this.weatherTimer -= dt;
     if (this.weatherTimer <= 0) { this.weather = ["clear", "clear", "mist", "drizzle"][Math.abs(Math.floor(this.elapsed + (this.save.seed || 1))) % 4]; this.weatherTimer = 35 + (this.save.seed % 19); this.emit({ type: "weather", weather: this.weather }); }
     this.cooldowns = this.currentSkills().map(id => this.remainingCooldown(id));
@@ -423,7 +442,8 @@ export class RPGGame {
       const wx = dx / movement, wz = dz / movement;
       const snared = this.player.snaredUntil > this.elapsed;
       const haste = this.player.hasteUntil > this.elapsed ? 1.35 : 1;
-      const speed = (this.job.stats.speed + this.perkBonus("agility")) * Math.min(1, movement) * (sprinting ? 1.47 : 1) * (snared ? .5 : 1) * haste;
+      const speedBoost = this.alchemyPower("speed");
+      const speed = (this.job.stats.speed + this.perkBonus("agility")) * Math.min(1, movement) * (sprinting ? 1.47 : 1) * (snared ? .5 : 1) * haste * (1 + speedBoost);
       this.player.speed = speed; if (!mouseAiming) this.player.yaw = Math.atan2(wx, wz);
       const step = speed * dt, beforeX = this.player.x, beforeZ = this.player.z;
       this.movePlayer(wx * step, wz * step);
@@ -521,7 +541,7 @@ export class RPGGame {
       const attackCount = enemy.attackCount || 0;
       const style = attacks[attackCount % attacks.length];
       const move = enemyMoves[style];
-      const d = distance(enemy, hero), aggro = enemy.boss ? 33 : 21;
+      const d = distance(enemy, hero), aggro = this.alchemyPower("stealth") ? 8 : enemy.boss ? 33 : 21;
       if (d < aggro) {
         const dx = hero.x - enemy.x, dz = hero.z - enemy.z;
         enemy.yaw = Math.atan2(dx, dz);
@@ -530,7 +550,7 @@ export class RPGGame {
         if ((d > range || retreat) && enemy.frozen <= 0) {
           const side = this.world.colliders.find((c) => Math.hypot(enemy.x - c.x, enemy.z - c.z) < c.radius + 1.2);
           const steer = side ? (side.x - enemy.x) * dz - (side.z - enemy.z) * dx > 0 ? -1 : 1 : 0;
-          const speed = enemy.speed * (enemy.boss && enemy.phase > 1 ? 1.42 : 1.18);
+          const speed = enemy.speed * (enemy.boss && enemy.phase > 1 ? 1.42 : 1.18) * (this.alchemyPower("slow") ? .68 : 1);
           const direction = retreat ? -.6 : 1;
           const tx = (direction * dx + steer * -dz * .7) / (d || 1) * speed * dt;
           const tz = (direction * dz + steer * dx * .7) / (d || 1) * speed * dt;
@@ -601,15 +621,19 @@ export class RPGGame {
     const pressure = this.campaign.id === "lantern" ? .95 : enemy.boss ? 1.75 + (enemy.phase - 1) * .18 : 1.85;
     const weakenedBlade = enemy.id === "knight" && this.save.stats.knightBinding === "blade" ? .72 : 1;
     const ward = enemy.id === "ash-engine" && this.save.choice === "ward-pact" ? .75 : 1;
-    this.damagePlayer(Math.round(enemy.damage * multiplier * pressure * weakenedBlade * ward));
+    this.damagePlayer(Math.round(enemy.damage * multiplier * pressure * weakenedBlade * ward), enemy);
     return true;
   }
 
-  damagePlayer(amount) {
+  damagePlayer(amount, source = null) {
     if (this.defeated) return;
     if (this.player.shieldUntil > this.elapsed) amount *= .42 - this.perkBonus("spellknight-barrier");
     amount *= (this.job.id === "warrior" ? 0.78 : this.job.id === "spellknight" ? 0.88 : 1) * (1 - this.perkBonus("iron"));
     amount *= 1 - this.perkBonus("warrior-guard");
+    amount *= 1 - this.alchemyPower("defense") - this.alchemyPower("magicResist");
+    if (["drake", "mordrak", "ash-engine"].includes(source?.id)) amount *= 1 - this.alchemyPower("fireResist");
+    if (["harpy", "gale"].includes(source?.id)) amount *= 1 - this.alchemyPower("iceResist");
+    if (["gale", "wisp", "oracle"].includes(source?.id)) amount *= 1 - this.alchemyPower("lightningResist");
     this.lastConflictAt = this.elapsed;
     this.save.hp = Math.max(0, this.save.hp - Math.round(amount)); this.addShake(0.22); this.audioCue("hurt");
     this.emitFloat(`-${Math.round(amount)}`, "damage"); this.emitHud();
@@ -817,7 +841,8 @@ export class RPGGame {
     if (!this.inFortressMission()) return;
     const trial = this.infiltration;
     const seen = this.fortressSentries().some(sentry => this.sentrySeesPlayer(sentry));
-    trial.exposure = clamp(trial.exposure + dt * (seen ? (sprinting ? 1.7 : .86) : -.75), 0, 1);
+    const concealment = this.alchemyPower("stealth") ? .48 : 1;
+    trial.exposure = clamp(trial.exposure + dt * (seen ? (sprinting ? 1.7 : .86) * concealment : -.75), 0, 1);
     const he = this.lang() === "he";
     if (trial.exposure === 1) {
       Object.assign(this.player, fortressRoute.entrance, { vy: 0, speed: 0 });
@@ -894,6 +919,7 @@ export class RPGGame {
     if (entry.type === "npc") return entry.value.name[lang];
     if (entry.type === "chest") return lang === "he" ? "תיבת אוצר" : "Treasure cache";
     if (entry.value.kind === "waterwheel") return lang === "he" ? "לכוון את חוגות גלגל המים" : "Adjust the waterwheel dials";
+    if (entry.value.kind === "alchemy-lab") return lang === "he" ? "להשתמש בתחנת האלכימיה" : "Use the alchemy still";
     const labels = {
       rune: { he: "להפעיל רונת הד", en: "Awaken echo rune" }, altar: { he: "להדליק מזבח", en: "Kindle the sanctum" },
       crystal: { he: "לגעת בגביש", en: "Touch the crystal" }, inscription: { he: "לקרוא כתובת עתיקה", en: "Read the old inscription" },
@@ -989,6 +1015,7 @@ export class RPGGame {
   }
 
   activate(item) {
+    if (item.kind === "alchemy-lab") { this.emit({ type: "panel", panel: "alchemy", station: item.id }); return; }
     if (item.kind === "fieldwork") return;
     if (item.kind === "waterwheel") { this.openWaterwheel(); return; }
     if (item.kind === "rune") {
@@ -1037,8 +1064,11 @@ export class RPGGame {
     for (const pickup of [...this.pickups]) {
       pickup.bob += 0.05;
       if (distance(this.player, pickup) < 1.55) {
-        pickup.collected = true; this.pickups.splice(this.pickups.indexOf(pickup), 1); this.save.inventory[pickup.kind] = (this.save.inventory[pickup.kind] || 0) + 1; this.save.inventory[`found:${pickup.id}`] = 1;
-        this.progressSide("collect", pickup.kind); const itemName = itemNames[pickup.kind]?.[this.lang()] || pickup.kind;
+        pickup.collected = true; this.pickups.splice(this.pickups.indexOf(pickup), 1);
+        if (pickup.ingredientId) this.addItem(`ingredient:${pickup.ingredientId}`, 1);
+        else { this.save.inventory[pickup.kind] = (this.save.inventory[pickup.kind] || 0) + 1; this.progressSide("collect", pickup.kind); }
+        this.save.inventory[`found:${pickup.id}`] = 1;
+        const itemName = pickup.name?.[this.lang()] || itemNames[pickup.kind]?.[this.lang()] || pickup.kind;
         this.toast(this.t("collect", { item: itemName }), "reward"); this.emitHud(); this.audioCue("pickup"); this.autosave();
       }
     }
@@ -1048,7 +1078,7 @@ export class RPGGame {
     let changed = false;
     for (const [id, active] of Object.entries(this.save.side)) {
       if (!active || active.done) continue;
-      const side = sideQuests.find((q) => q.id === id); if (!side || side.kind !== kind || side.zone !== this.zoneIndex || side.target !== target) continue;
+      const side = sideQuests.find((q) => q.id === id); if (!side || side.kind !== kind || (side.zone !== this.zoneIndex && kind !== "brew") || side.target !== target) continue;
       active.progress = Math.min(side.count, (active.progress || 0) + amount);
       changed = true;
       if (active.progress >= side.count) {
@@ -1292,6 +1322,7 @@ export class RPGGame {
     if (enemy.id === "knight" && this.save.stats.knightBinding === "blade") damage *= .8;
     if (enemy.id === "ash-engine" && this.save.choice === "forge-pact") damage *= 1.25;
     if (kind === "melee") damage *= 1 + this.perkBonus("warrior-blade");
+    damage *= 1 + this.alchemyPower("strength") + this.alchemyPower("frenzy") + (skillId ? this.alchemyPower("spellPower") + this.alchemyPower("focus") : 0);
     if (this.player.counterUntil > this.elapsed) {
       damage *= 1 + this.perkBonus("warrior-counter");
       this.player.counterUntil = 0;
@@ -1303,6 +1334,7 @@ export class RPGGame {
     const critical = Math.random() < critChance;
     damage = Math.round(damage * (critical ? 1.6 : 1));
     const damageDealt = Math.min(enemy.hp, damage);
+    if (this.alchemyPower("lifesteal")) this.healPlayer(damageDealt * this.alchemyPower("lifesteal"));
     const steal = (skills[skillId]?.steal || 0) + (critical ? this.perkBonus("shadow-leech") : 0);
     if (steal) this.healPlayer(damageDealt * steal);
     if (isRangedSkill(skillId, skills[skillId])) this.save.stamina = Math.min(100, this.save.stamina + this.perkBonus("ranger-breath"));
@@ -1329,6 +1361,12 @@ export class RPGGame {
     if (enemy.zone === 1 && !enemy.boss) this.save.stats.wildlife++;
     const drop = enemy.boss ? "shard" : Math.random() < .2 ? "herb" : Math.random() < .5 ? "mote" : "shard";
     this.save.inventory[drop] = (this.save.inventory[drop] || 0) + 1; this.progressSide("collect", drop);
+    const regionalIngredients = ingredients.filter(item => item.zone === this.zoneIndex);
+    if (regionalIngredients.length && Math.random() < (enemy.boss ? .9 : .34)) {
+      const material = regionalIngredients[Math.floor(Math.random() * regionalIngredients.length)];
+      this.addItem(`ingredient:${material.id}`, 1);
+      this.toast(this.lang() === "he" ? `מרכיב אלכימי · ${material.name.he}` : `Alchemy ingredient · ${material.name.en}`, "reward");
+    }
     this.progressSide("kill", enemy.id);
     this.toast(this.lang() === "he" ? `${enemy.name.he} הובס · +${enemy.xp} ניסיון · +${enemy.gold} מטבעות` : `${enemy.name.en} defeated · +${enemy.xp} XP · +${enemy.gold} coins`, "reward");
     this.spawnBurst(enemy.x, enemy.z, enemy.color, 16); this.addShake(enemy.boss ? .6 : .22); this.levelUpIfReady(); this.checkAchievements(); this.checkQuest();
@@ -1359,6 +1397,8 @@ export class RPGGame {
   completeQuest(quest) {
     if (this.save.questCompleted.includes(quest.id)) return;
     this.save.questCompleted.push(quest.id); this.save.xp += quest.xp; this.save.gold += quest.gold;
+    for (const merchant of ["blacksmith", "apothecary", "alchemist"]) this.save.reputation[merchant] = Math.min(5, (this.save.reputation[merchant] || 0) + 1);
+    if (quest.id === "merchant") this.save.reputation.trader = Math.min(5, (this.save.reputation.trader || 0) + 2);
     this.save.skillPoints++;
     if (quest.crystal !== undefined && !this.save.crystals.includes(quest.crystal)) this.save.crystals.push(quest.crystal);
     const next = this.campaign.quests.findIndex(entry => !this.save.questCompleted.includes(entry.id));
@@ -1475,6 +1515,86 @@ export class RPGGame {
 
   addItem(key, amount = 1, rarityId) { this.save.inventory[key] = (this.save.inventory[key] || 0) + amount; if (rarityId) this.save.inventory[`rarity:${key}`] = rarityId; }
 
+  alchemyPower(effect) { return Math.max(0, ...this.save.alchemy.activeEffects.filter(entry => entry.effect === effect).map(entry => entry.power)); }
+  nearAlchemyStation() { return this.interactables.some(item => item.kind === "alchemy-lab" && distance(item, this.player) < 4.4); }
+  alchemyLevelNeed(level = this.save.alchemy.level) { return 45 + level * 38; }
+  gainAlchemyXp(amount) {
+    const state = this.save.alchemy; state.xp += amount;
+    while (state.level < 10 && state.xp >= this.alchemyLevelNeed()) { state.xp -= this.alchemyLevelNeed(); state.level++; this.toast(this.lang() === "he" ? `רמת אלכימיה ${state.level} · תכונות נוספות נחשפו` : `Alchemy ${state.level} · more traits revealed`, "reward"); }
+  }
+  brewPotion(ids) {
+    if (this.defeated || !this.nearAlchemyStation() || !Array.isArray(ids) || ids.length < 2 || ids.length > 5 || new Set(ids).size !== ids.length) return null;
+    const state = this.save.alchemy, found = ids.map(id => ingredients.find(item => item.id === id));
+    if (found.some(item => !item || (this.save.inventory[`ingredient:${item.id}`] || 0) < 1)) return null;
+    for (const item of found) this.save.inventory[`ingredient:${item.id}`]--;
+    const properties = [...new Set(found.flatMap(item => item.traits))];
+    for (const trait of properties) if (!state.knownTraits.includes(trait)) state.knownTraits.push(trait);
+    const recipe = matchPotion(properties, ids.slice().sort().join("|"));
+    if (!recipe) {
+      const fallback = "unstable-mixture"; this.addItem(`potion:${fallback}`, 1);
+      this.gainAlchemyXp(12); this.toast(this.lang() === "he" ? "הניסוי יצר תערובת לא יציבה · אפשר למכור אותה" : "The experiment made an unstable mixture · it can be sold", "warning");
+      this.autosave(); this.emitHud(); return fallback;
+    }
+    this.addItem(`potion:${recipe.id}`, 1);
+    const newDiscovery = !state.recipes.includes(recipe.id);
+    if (newDiscovery) state.recipes.push(recipe.id);
+    const quality = Math.min(1.6, 1 + Math.max(0, state.level - 1) * .035 + state.stationTier * .08 + Math.max(0, found.reduce((sum, item) => sum + item.rarity, 0) - found.length) * .06);
+    this.save.inventory[`quality:potion:${recipe.id}`] = Math.max(this.save.inventory[`quality:potion:${recipe.id}`] || 1, quality);
+    if (state.level >= 4 && Math.random() < .18 + (state.level - 4) * .025 + state.stationTier * .1) this.addItem(`ingredient:${found[0].id}`, 1);
+    this.gainAlchemyXp(24 + (newDiscovery ? 26 : 0));
+    this.progressSide("brew", recipe.id);
+    this.toast(this.lang() === "he" ? `${newDiscovery ? "מתכון חדש התגלה" : "השיקוי הוכן"} · ${recipe.name.he} · איכות ${Math.round(quality * 100)}%` : `${newDiscovery ? "New recipe discovered" : "Potion brewed"} · ${recipe.name.en} · ${Math.round(quality * 100)}%`, "reward");
+    this.spawnBurst(this.player.x, this.player.z, "#91dfc2", 14); this.audioCue("reward"); this.autosave(); this.emitHud(); return recipe.id;
+  }
+  useAlchemyPotion(id) {
+    const recipe = potions.find(item => item.id === id), key = `potion:${id}`;
+    if (!recipe || (this.save.inventory[key] || 0) < 1 || this.defeated) return false;
+    this.save.inventory[key]--;
+    const qualityKey = `quality:potion:${id}`, quality = this.save.inventory[qualityKey] || 1;
+    const scale = quality * (1 + Math.min(.5, (this.save.alchemy.level - 1) * .025));
+    const power = recipe.power * scale;
+    if (recipe.effect === "heal") this.save.hp = Math.min(this.maxHp(), this.save.hp + power);
+    else if (recipe.effect === "mana") this.save.mp = Math.min(this.maxMp(), this.save.mp + power);
+    else if (recipe.effect === "stamina") this.save.stamina = Math.min(100, this.save.stamina + power);
+    else if (recipe.effect === "cleanse") { this.player.snaredUntil = 0; this.save.stats.cursed = false; this.save.stats.poisoned = false; }
+    else if (recipe.effect === "cooldown") for (const [skillId, readyAt] of this.skillReadyAt) this.skillReadyAt.set(skillId, Math.max(this.elapsed, readyAt - (skills[skillId]?.cooldown || 0) * power));
+    else this.save.alchemy.activeEffects = [...this.save.alchemy.activeEffects.filter(entry => entry.effect !== recipe.effect), { effect: recipe.effect, power, remaining: recipe.duration * quality }];
+    if ((this.save.inventory[key] || 0) <= 0) delete this.save.inventory[qualityKey];
+    this.emitFloat(recipe.effect === "heal" ? `+${Math.round(power)}` : "✦", recipe.effect === "heal" ? "heal" : "reward");
+    this.toast(this.lang() === "he" ? `השתמשת ב${recipe.name.he}` : `Used ${recipe.name.en}`, "reward"); this.emitHud(); this.autosave(); return true;
+  }
+  buyAlchemyGood(itemId, npcId) {
+    const stock = ({ apothecary: { moonleaf: 4, dewcap: 3, sunpetal: 2, "healing-draught": 3 }, trader: { glimmerdust: 3, briarberry: 2, "mana-tide": 2 }, blacksmith: { stonehusk: 3, "bastion-brew": 1 }, "alchemist": { echopearl: 2, shardbloom: 2, "arcane-oil": 1, "recipe-scroll": 1, "alembic-upgrade": 1 } })[npcId] || {};
+    const item = ingredients.find(entry => entry.id === itemId), potion = potions.find(entry => entry.id === itemId);
+    if (!stock[itemId]) return false;
+    const stockCount = this.save.merchantStock[`${npcId}:${itemId}`] ?? stock[itemId];
+    if (!stockCount || (!item && !potion && itemId !== "recipe-scroll" && itemId !== "alembic-upgrade") || itemId === "alembic-upgrade" && this.save.alchemy.stationTier >= 2) return false;
+    const baseCost = item ? item.value * 3 : potion ? potion.value * 2 : itemId === "alembic-upgrade" ? 210 + this.save.alchemy.stationTier * 120 : 220;
+    const discount = Math.min(.18, ((this.save.reputation[npcId] || 0) + (this.save.questCompleted.length >= 3 ? 1 : 0)) * .03);
+    const cost = Math.max(1, Math.round(baseCost * (1 - discount)));
+    if (this.save.gold < cost) return false;
+    this.save.gold -= cost; this.save.merchantStock[`${npcId}:${itemId}`] = stockCount - 1;
+    if (item) this.addItem(`ingredient:${item.id}`, 1);
+    else if (potion) this.addItem(`potion:${potion.id}`, 1);
+    else if (itemId === "alembic-upgrade") this.save.alchemy.stationTier++;
+    else { const unknown = potions.filter(entry => !this.save.alchemy.recipes.includes(entry.id)); const discovery = unknown[Math.floor(Math.random() * unknown.length)]; if (discovery) this.save.alchemy.recipes.push(discovery.id); }
+    this.autosave(); this.emitHud(); return true;
+  }
+  merchantDiscount(npcId) { return Math.min(.18, ((this.save.reputation[npcId] || 0) + (this.save.questCompleted.length >= 3 ? 1 : 0)) * .03); }
+  sellItem(itemId) {
+    const key = itemId.startsWith("ingredient:") || itemId.startsWith("potion:") ? itemId : itemId;
+    const count = this.save.inventory[key] || 0;
+    if (!count || key === "potion" && count < 1) return false;
+    if (key === "sword" && count <= 1 && this.save.equipment.weapon || key === "cloak" && count <= 1 && this.save.equipment.armor) return false;
+    const ingredient = key.startsWith("ingredient:") && ingredients.find(entry => entry.id === key.slice(11));
+    const potion = key.startsWith("potion:") && potions.find(entry => entry.id === key.slice(7));
+    const base = ingredient?.value ? Math.floor(ingredient.value * .55) : potion ? Math.floor(potion.value * .4) : (key === "potion:unstable-mixture" ? 2 : ({ herb: 3, mote: 4, shard: 9, ore: 6, relic: 15, potion: 8, sword: 56, cloak: 42 }[key] || 0));
+    if (!base) return false;
+    this.save.inventory[key]--; this.save.gold += Math.max(1, base);
+    if (key.startsWith("potion:") && this.save.inventory[key] <= 0) delete this.save.inventory[`quality:${key}`];
+    this.emitHud(); this.autosave(); return true;
+  }
+
   toggleLock() {
     const target = this.pickTarget(18, -0.2);
     this.lockedEnemy = target?.key === this.lockedEnemy ? null : target?.key || null;
@@ -1524,7 +1644,7 @@ export class RPGGame {
       add(m.torus("#efcf7f", .65, 1, 10), this.chest.x, this.chest.z, 1.05, .16, .72, .96);
       add(m.sphere("#f0d77c", 5, 7), this.chest.x, this.chest.z, .32, .38, .32, 1.25 + Math.sin(t * 2) * .08);
     }
-    for (const pickup of this.pickups) add(m.sphere(({ herb: "#86d89b", mote: "#d594ec", shard: "#86d7ec", ore: "#e4bd70" })[pickup.kind], 6, 8), pickup.x, pickup.z, .27, .36, .27, .75 + Math.sin(pickup.bob) * .15);
+    for (const pickup of this.pickups) add(m.sphere(pickup.color || ({ herb: "#86d89b", mote: "#d594ec", shard: "#86d7ec", ore: "#e4bd70" })[pickup.kind] || "#8de4cb", 6, 8), pickup.x, pickup.z, pickup.ingredientId ? .33 : .27, pickup.ingredientId ? .42 : .36, pickup.ingredientId ? .33 : .27, .75 + Math.sin(pickup.bob) * .15);
 
     if (this.weather === "drizzle" || this.weather === "mist") {
       for (let i = 0; i < 26; i++) {
@@ -1628,7 +1748,7 @@ export class RPGGame {
     const player = { role: "player", x: this.player.x, z: this.player.z, yaw: this.player.yaw, speed: this.player.speed, attack: this.player.attack, shielded: this.player.shieldUntil > this.elapsed, color: this.job.color, job: this.job.id, jobColor: this.job.id === "mage" ? "#6256a5" : this.job.id === "ranger" ? "#547a50" : this.job.id === "shadow" ? "#64415f" : this.job.id === "spellknight" ? "#3d7a84" : "#a25d48", skin: ({ dawn: "#d2a779", olive: "#b9865e", ember: "#865a49", moon: "#e2c1a7" })[this.save.appearance] || "#d2a779", equipped: this.save.equipment };
     player.empowered = this.player.empowerUntil > this.elapsed;
     player.defeated = this.defeated;
-    const drops = this.pickups.map((item) => ({ ...item, role: "pickup", color: ({ herb: "#91d995", mote: "#d794ee", shard: "#88dded", ore: "#e3bd72" })[item.kind] }));
+    const drops = this.pickups.map((item) => ({ ...item, role: "pickup", color: item.color || ({ herb: "#91d995", mote: "#d794ee", shard: "#88dded", ore: "#e3bd72" })[item.kind] || "#8de4cb" }));
     const sentries = this.inFortressMission() ? this.fortressSentries() : [];
     const patrol = this.patrolTarget();
     if (patrol?.zone === this.zoneIndex) markers.push(patrol);

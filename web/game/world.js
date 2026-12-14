@@ -1,4 +1,4 @@
-import { campaignById, enemies, npcs, questFieldwork, siegeBoss, waterwheel, zones } from "./content.js";
+import { campaignById, enemies, npcs, questFieldwork, siegeBoss, waterwheel, zones } from "./content.js?v=20261214-economy-alchemy";
 
 export const regionLength = 96;
 export const regionHalf = regionLength / 2;
@@ -20,7 +20,7 @@ function buildNpcPositions(zone) {
   const base = {
     0: { elder: [-8, 4], blacksmith: [10, 4], apothecary: [13, 0], board: [-13, 0] },
     1: { trader: [8, -3], scout: [-10, -2] },
-    2: { miner: [-9, -5] }, 3: { guide: [-9, 0] }, 4: { archivist: [9, 2] },
+    2: { miner: [-9, -5], alchemist: [14, -5] }, 3: { guide: [-9, 0] }, 4: { archivist: [9, 2] },
     5: { spirit: [0, 8] },
   }[zones.indexOf(zone)] || {};
   return npcs.filter((npc) => npc.zone === zones.indexOf(zone)).map((npc) => {
@@ -149,6 +149,14 @@ export function createWorld(renderer, zoneIndex, campaignId = "realm") {
   }[zoneIndex] || {};
   const interactables = [];
   if (zoneIndex === 0) interactables.push({ ...waterwheel, id: "waterwheel", kind: "waterwheel", color: "#abdbc7" });
+  if ([0, 2, 5].includes(zoneIndex)) {
+    const [x, z] = ({ 0: [19, 2], 2: [25, 12], 5: [-20, 17] })[zoneIndex];
+    interactables.push({ id: `alchemy-lab-${zoneIndex}`, kind: "alchemy-lab", x, z, color: "#8de4cb", text: "Alchemist's still" });
+    add(m.cylinder("#403c36", .68, .78, 9), x, z, 1.5, .82, 1.5, .52);
+    add(m.torus("#8ddfc8", .72, 1, 16), x, z, 1.25, .09, 1.25, 1.18);
+    add(m.sphere("#83d9ce", 7, 10), x, z, .46, .68, .46, 1.7);
+    add(m.sphere("#d6f5b7", 6, 9), x, z, .15, .2, .15, 2.18);
+  }
   for (const quest of campaignById(campaignId).quests.filter(quest => quest.zone === zoneIndex)) {
     const color = quest.id === "merchant" ? "#f1c37e" : quest.id === "mountain" ? "#adeaff" : "#e999ec";
     for (const step of questFieldwork[quest.id] || []) {

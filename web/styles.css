@@ -133,6 +133,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .status-main { width: 100%; }
 .hero-name-row { display: flex; align-items: center; justify-content: space-between; font-size: 10px; margin-bottom: 5px; color: #f2eddf; }
 .hero-name-row span:last-child { color: #d9c187; font-size: 9px; }
+.gold-count { color: #f0d491; font: 600 9px ui-monospace, monospace; text-align: end; line-height: 1.2; }
 .bar { position: relative; height: 6px; overflow: hidden; background: rgba(255,255,255,.12); border-radius: 8px; margin: 4px 0; }
 .bar::before { content: ""; position: absolute; inset: 0; opacity: .14; background: repeating-linear-gradient(90deg, transparent 0 24px, #fff 25px 26px); }
 .bar span { display: block; height: 100%; width: 100%; border-radius: inherit; transition: width .22s ease-out; }
@@ -213,6 +214,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .item-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-content: start; }
 .item-card { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 92px; padding: 8px; border: 1px solid color-mix(in srgb, var(--rarity), transparent 56%); background: color-mix(in srgb, var(--rarity), transparent 94%); text-align: center; }
 .item-card .item-icon { font-size: 23px; color: var(--rarity); }
+.alchemy-materials { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 7px; }
+.alchemy-material { display: grid; gap: 5px; padding: 9px; border: 1px solid rgba(222,204,167,.2); background: rgba(255,255,255,.025); color: #e8dec5; text-align: start; cursor: pointer; }
+.alchemy-material.selected { border-color: #8de4cb; background: rgba(99,197,164,.12); box-shadow: inset 0 0 14px rgba(99,197,164,.09); }
+.alchemy-material small, .alchemy-active { color: #aabbb0; font-size: 9px; }
+.alchemy-active { align-self: center; }
+.night-vision #world { filter: brightness(1.18) saturate(1.16); }
 .item-card strong { font-size: 10px; margin-top: 5px; }
 .item-card small { color: #a9a89d; font-size: 9px; }
 .equipment-panel { border-inline-start: 1px solid rgba(223,211,181,.12); padding-inline-start: 16px; }

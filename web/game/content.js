@@ -298,13 +298,14 @@ export const enemies = [
 
 export const npcs = [
   { id: "elder", zone: 0, name: { he: "מיראל, ראשת הכפר", en: "Mirael, the Elder" }, color: "#e3b27f", kind: "npc", dialog: { he: ["הגעת בדיוק בזמן, נושאת האור. חמשת הגבישים דועכים, והלילה כבר בפתח.", "הדרך לא תיבחן בכוח בלבד. הקשיבי למקומות האלה; הם זוכרים יותר מאיתנו."], en: ["You arrived just in time, lightbearer. The five crystals are fading, and night is closing in.", "Strength alone will not see you through. Listen to these places; they remember more than we do."] } },
-  { id: "trader", zone: 1, name: { he: "טובן, סוחר הדרכים", en: "Tovan, the Road Merchant" }, color: "#d59a60", kind: "npc", dialog: { he: ["היער שינה את שביליו מאז שנגנב הגביש. הסימנים הישנים עדיין שם, מתחת לטחב.", "קחִי את מפת המערה שלי. והפעם אצא לדרך רק אחרי שאארוז את כל השיקויים."], en: ["The woods changed their paths when the crystal was stolen. The old marks are still here, under the moss.", "Take my cave map. This time I'll leave only after I pack every last tonic."] } },
+  { id: "trader", zone: 1, name: { he: "טובן, סוחר הדרכים", en: "Tovan, the Road Merchant" }, color: "#d59a60", kind: "shop", dialog: { he: ["היער שינה את שביליו מאז שנגנב הגביש. הסימנים הישנים עדיין שם, מתחת לטחב.", "קחִי את מפת המערה שלי. והפעם אצא לדרך רק אחרי שאארוז את כל השיקויים."], en: ["The woods changed their paths when the crystal was stolen. The old marks are still here, under the moss.", "Take my cave map. This time I'll leave only after I pack every last tonic."] } },
   { id: "spirit", zone: 5, name: { he: "שומרת הזיכרון", en: "Keeper of Memory" }, color: "#9de5d9", kind: "spirit", dialog: { he: ["הגבישים לא נועדו לכלוא חושך. הם קשרו את הכאב של מורדראק לכס המלכות.", "הוא היה השומר הראשון. השיבי לו את שמו, ורק אז הניפי את הלהב."], en: ["The crystals were never meant to imprison darkness. They bound Mordrak's grief to the throne.", "He was the first guardian. Give him back his name before you raise your blade."] } },
   { id: "blacksmith", zone: 0, name: { he: "אילן הנפח", en: "Ilan the Smith" }, color: "#d47954", kind: "shop" },
   { id: "apothecary", zone: 0, name: { he: "נימה הרוקחת", en: "Nima the Apothecary" }, color: "#89bd91", kind: "shop" },
   { id: "board", zone: 0, name: { he: "לוח ההרפתקנים", en: "Wayfarer's Board" }, color: "#deb960", kind: "board" },
   { id: "scout", zone: 1, name: { he: "ליה הסיירת", en: "Leah the Scout" }, color: "#83b67d", kind: "npc" },
   { id: "miner", zone: 2, name: { he: "פֶּר, חוצב המערה", en: "Per, the Delve Digger" }, color: "#c6ab82", kind: "npc" },
+  { id: "alchemist", zone: 2, name: { he: "סֶרֶן, האלכימאי", en: "Seren, the Alchemist" }, color: "#8de4cb", kind: "shop" },
   { id: "guide", zone: 3, name: { he: "רואן, מורה הדרך", en: "Rowan the Guide" }, color: "#a1c6d3", kind: "npc" },
   { id: "archivist", zone: 4, name: { he: "הארכיונאית אליס", en: "Elyse the Archivist" }, color: "#b697bd", kind: "npc" },
 ];
@@ -314,6 +315,7 @@ const SIDE_TITLES = {
   bones: ["מנוחת השלדים", "Restless Bones"], miner: ["האור החסר", "A Missing Lantern"], gems: ["אוצר המערה", "Delve Riches"], harriers: ["דורסי הפסגה", "Wings Over the Pass"],
   guide: ["מפת הרוחות", "The Wind Map"], wraiths: ["צללים ללא שם", "Nameless Shadows"], archive: ["דפי האבק", "Pages from the Past"], ash: ["אש תחת אבן", "Embers Under Stone"],
   sentinels: ["שומרי המקדש", "Guardians at Rest"], echo: ["הדים עתיקים", "Ancient Echoes"], drakes: ["קן הדרקונים", "Cinder Nest"],
+  "brew-healing": ["תרופה לדרך", "Remedy for the Road"], "brew-ward": ["מגן לעומק", "A Ward for the Deep"],
 };
 
 export const sideQuests = [
@@ -325,6 +327,7 @@ export const sideQuests = [
   ["archive", 4, "talk", "archivist", 1, 125, 48], ["ash", 4, "kill", "mage", 3, 150, 58],
   ["sentinels", 5, "kill", "sentinel", 4, 165, 64], ["echo", 5, "collect", "relic", 4, 175, 70],
   ["drakes", 6, "kill", "drake", 3, 220, 90],
+  ["brew-healing", 1, "brew", "healing-draught", 1, 90, 40], ["brew-ward", 4, "brew", "frost-ward", 1, 180, 75],
 ].map(([id, zone, kind, target, count, xp, gold]) => ({ id, zone, kind, target, count, xp, gold, title: { he: SIDE_TITLES[id][0], en: SIDE_TITLES[id][1] } }));
 
 export const itemNames = {

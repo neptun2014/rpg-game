@@ -1,8 +1,8 @@
-import { createRenderer } from "./game/renderer.js?v=20261214-desktop-wheel";
-import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js";
-import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js";
-import { createWorld } from "./game/world.js";
-import { GameUI } from "./game/ui.js";
+import { createRenderer } from "./game/renderer.js?v=20261214-economy-alchemy";
+import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js?v=20261214-economy-alchemy";
+import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js?v=20261214-economy-alchemy";
+import { createWorld } from "./game/world.js?v=20261214-economy-alchemy";
+import { GameUI } from "./game/ui.js?v=20261214-economy-alchemy";
 import { bindPhoneControls, usesTouchLayout } from "./game/phone-controls.js";
 
 const SAVE_KEY = "realms-forgotten-saves-v1";
@@ -42,7 +42,14 @@ function normaliseSave(input, slot) {
     quests.filter(quest => questCompleted.includes(quest.id)).length + sideQuests.filter(quest => input.side?.[quest.id]?.done).length : 0;
   const previousPoints = Number.isFinite(input.skillPoints) ? Math.max(0, input.skillPoints) : oldSave ? 0 : base.skillPoints;
   const skillPoints = previousPoints + backfillQuestPoints + (oldSave ? 1 : 0);
-  return { ...base, ...input, version: base.version, job: base.job, slot, skillPoints, learnedSkills, skillLoadout, questIndex, settings: { ...base.settings, ...(input.settings || {}), keymap: { ...DEFAULT_KEYS, ...(input.settings?.keymap || {}) } }, stats: { ...base.stats, ...(input.stats || {}), training: { ...base.stats.training, ...(input.stats?.training || legacyTraining) }, runes: input.stats?.runes || [], altars: input.stats?.altars || [], bossKills: input.stats?.bossKills || [], crystalZones: input.stats?.crystalZones || [] }, inventory: { ...base.inventory, ...(input.inventory || {}) }, equipment: { ...base.equipment, ...(input.equipment || {}) }, side: input.side || {}, dead: input.dead || [], openedChests: input.openedChests || [], crystals: input.crystals || [], perks: input.perks || [], achievements: input.achievements || [], questCompleted };
+  const alchemy = { ...base.alchemy, ...(input.alchemy || {}) };
+  alchemy.level = Number.isFinite(alchemy.level) ? Math.max(1, Math.min(10, Math.floor(alchemy.level))) : 1;
+  alchemy.xp = Number.isFinite(alchemy.xp) ? Math.max(0, alchemy.xp) : 0;
+  alchemy.stationTier = Number.isFinite(alchemy.stationTier) ? Math.max(0, Math.min(2, Math.floor(alchemy.stationTier))) : 0;
+  alchemy.recipes = Array.isArray(alchemy.recipes) ? [...new Set(alchemy.recipes.filter(id => typeof id === "string"))] : [];
+  alchemy.knownTraits = Array.isArray(alchemy.knownTraits) ? [...new Set(alchemy.knownTraits.filter(id => typeof id === "string"))] : [];
+  alchemy.activeEffects = Array.isArray(alchemy.activeEffects) ? alchemy.activeEffects.filter(effect => effect && typeof effect.effect === "string" && Number.isFinite(effect.remaining) && Number.isFinite(effect.power) && effect.remaining > 0) : [];
+  return { ...base, ...input, version: base.version, job: base.job, slot, skillPoints, learnedSkills, skillLoadout, questIndex, settings: { ...base.settings, ...(input.settings || {}), keymap: { ...DEFAULT_KEYS, ...(input.settings?.keymap || {}) } }, stats: { ...base.stats, ...(input.stats || {}), training: { ...base.stats.training, ...(input.stats?.training || legacyTraining) }, runes: input.stats?.runes || [], altars: input.stats?.altars || [], bossKills: input.stats?.bossKills || [], crystalZones: input.stats?.crystalZones || [] }, inventory: { ...base.inventory, ...(input.inventory || {}) }, alchemy, reputation: { ...(input.reputation || {}) }, merchantStock: { ...(input.merchantStock || {}) }, equipment: { ...base.equipment, ...(input.equipment || {}) }, side: input.side || {}, dead: input.dead || [], openedChests: input.openedChests || [], crystals: input.crystals || [], perks: input.perks || [], achievements: input.achievements || [], questCompleted };
 }
 
 export async function init() {

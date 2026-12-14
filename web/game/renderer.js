@@ -512,6 +512,13 @@ export function createRenderer(canvas, quality = "high") {
       ctx.shadowColor = color; ctx.shadowBlur = .8; ellipse(0, .13, .72 * pulse, .23, rgba(color, .22), rgba(color, .55), .05);
       polygon([[0, -.8], [.38, -.03], [.13, .58], [-.34, .18]], "#8ce1de", "#defcf0", .055);
       polygon([[0, -.8], [.38, -.03], [0, .08]], "#e7fff3", rgba("#ffffff", .6), .035);
+    } else if (kind === "alchemy-lab") {
+      ellipse(.1, .4, .96, .3, "rgba(10,18,18,.55)");
+      polygon([[-.8,.2],[-.62,-.18],[.62,-.18],[.8,.2],[.52,.48],[-.5,.48]], "#443e3a", "#9c8d72", .08);
+      ellipse(0,-.02,.6,.28,"#172b2b",color,.08);
+      ctx.shadowColor=color; ctx.shadowBlur=.5;
+      polygon([[-.23,-.09],[-.3,-.42],[-.13,-.62],[.13,-.62],[.3,-.42],[.23,-.09]],"#73bfb1","#d5ffe4",.05);
+      ellipse(0,-.6,.16,.075,"#e4f6c2",color,.04);
     } else if (kind === "fieldwork") {
       drawFieldObject(sprite, time);
     } else if (kind === "rune") {
