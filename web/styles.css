@@ -348,6 +348,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .phone-ui .hud-top { direction: ltr; grid-template-columns: minmax(0, 1fr) 38px 38px; gap: 5px; }
 .phone-ui .world-heading { display: none; }
 .phone-ui .quest-card { grid-area: 1 / 1; grid-template-columns: minmax(0, 1fr); min-height: 38px; padding: 4px 8px; border-color: #efcf8b4f; }
+.phone-ui .quest-card { max-width: min(190px, 48vw); }
 .phone-ui[dir="rtl"] .quest-card { direction: rtl; }
 .phone-ui .quest-card h2 { margin: 0; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phone-ui #quest-objective { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; }
@@ -383,6 +384,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .phone-ui .hotbar .skill-slot { width: 39px; height: 39px; }
 .phone-ui .hotbar.expanded .skill-slot { width: clamp(30px, 8.2vw, 44px); height: 38px; }
 .phone-ui .hotbar .skill-slot.empty { display: none; }
+.phone-ui .touch-buttons [data-touch-action="zoom-in"], .phone-ui .touch-buttons [data-touch-action="zoom-out"] { position: absolute; left: calc(var(--touch-edge-left) + var(--touch-pad) + 8px); bottom: calc(var(--touch-bottom) + 62px); width: 38px; height: 38px; }
+.phone-ui .touch-buttons [data-touch-action="zoom-out"] { left: calc(var(--touch-edge-left) + var(--touch-pad) + 52px); }
 .phone-ui .interact-hint { bottom: calc(var(--touch-bottom) + max(var(--touch-pad), calc(var(--touch-key) * 2 + 6px)) + 49px); }
 .phone-ui .toast-stack { top: calc(var(--phone-top) + 82px); }
 .phone-ui .touch-controls {
@@ -452,6 +455,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
     bottom: var(--touch-bottom);
   }
   .phone-ui .hotbar.expanded .skill-slot { width: 33px; height: 38px; }
+  .phone-ui .touch-buttons [data-touch-action="zoom-in"], .phone-ui .touch-buttons [data-touch-action="zoom-out"] { left: auto; right: calc(var(--touch-edge-right) + var(--touch-key) * 3 + 12px); bottom: calc(var(--touch-bottom) + 2px); }
+  .phone-ui .touch-buttons [data-touch-action="zoom-out"] { right: calc(var(--touch-edge-right) + var(--touch-key) * 3 + 56px); }
   .phone-ui .interact-hint { bottom: calc(var(--touch-bottom) + 92px); }
   .phone-ui .title-screen { padding-top: max(8px, env(safe-area-inset-top)); }
 }
