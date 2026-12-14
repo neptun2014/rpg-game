@@ -263,7 +263,7 @@ export async function init() {
   canvas.addEventListener("wheel", (event) => {
     if (!game) return;
     event.preventDefault();
-    game.zoomBy(event.deltaY * 0.18);
+    game.zoomBy(event.deltaY * 0.09);
   }, { passive: false });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
   canvas.addEventListener("pointerdown", (event) => {
