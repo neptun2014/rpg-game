@@ -52,7 +52,7 @@ export function createRenderer(canvas, quality = "high") {
   }
 
   function drawStatic(item, scale, time) {
-    const [x, , z] = item.position, [sx, , sz] = item.scale, type = item.mesh.type;
+    const [x, elevation, z] = item.position, [sx, sy, sz] = item.scale, type = item.mesh.type;
     if (type === "terrain") return;
     if (type === "path") {
       const points = item.mesh.points || [];
@@ -94,17 +94,46 @@ export function createRenderer(canvas, quality = "high") {
     } else if (type === "torus") {
       ctx.beginPath(); ctx.ellipse(0, 0, sx * .46, sz * .46, 0, 0, Math.PI * 2);
       ctx.strokeStyle = item.mesh.color; ctx.lineWidth = Math.max(.06, Math.min(sx, sz) * .12); ctx.stroke();
+    } else if (type === "cylinder") {
+      const radiusX = sx * .48, radiusZ = sz * .48;
+      const height = Math.max(.2, sy * .74);
+      const side = ctx.createLinearGradient(-radiusX, 0, radiusX, 0);
+      side.addColorStop(0, rgba("#101815", .38));
+      side.addColorStop(.3, item.mesh.color);
+      side.addColorStop(.72, rgba("#f4e3bb", .18));
+      side.addColorStop(1, rgba("#101815", .48));
+      ellipse(.12, .15, radiusX * 1.12, radiusZ * .75, "rgba(8,14,13,.26)");
+      polygon([[-radiusX, 0], [-radiusX, -height], [radiusX, -height], [radiusX, 0]], side, rgba("#17211e", .42), .045);
+      ellipse(0, -height, radiusX, radiusZ, item.mesh.color, rgba("#f1dfbd", .44), .055);
+      ctx.strokeStyle = rgba("#fff4d2", .32); ctx.lineWidth = Math.max(.025, radiusX * .12);
+      ctx.beginPath(); ctx.moveTo(-radiusX * .58, -height + radiusZ * .18); ctx.lineTo(-radiusX * .58, -radiusZ * .08); ctx.stroke();
+      ctx.strokeStyle = rgba("#1a211c", .4); ctx.lineWidth = Math.max(.025, radiusX * .1);
+      ctx.beginPath(); ctx.ellipse(0, -.11, radiusX, radiusZ * .8, 0, 0, Math.PI); ctx.stroke();
     } else if (type === "cone") {
-      const r = .48; polygon([[0, -sz * r], [sx * r, sz * .35], [sx * .24, sz * .5], [-sx * .34, sz * .43], [-sx * r, sz * .12]], item.mesh.color, rgba("#17211e", .22), .055);
-      ellipse(-sx * .1, -sz * .12, sx * .11, sz * .12, rgba("#fff2c9", .14));
+      const baseX = sx * .48, baseZ = sz * .45, height = Math.max(sz * .62, sy * .72);
+      ellipse(.1, .14, baseX * 1.06, baseZ * .55, "rgba(8,14,13,.25)");
+      polygon([[-baseX, 0], [-baseX * .78, -height * .48], [-baseX * .42, -height * .72], [0, -height], [baseX * .42, -height * .72], [baseX * .78, -height * .48], [baseX, 0]], item.mesh.color, rgba("#17211e", .42), .06);
+      polygon([[-baseX, 0], [-baseX * .75, -height * .47], [0, -height], [-baseX * .4, -height * .34]], rgba("#fff0cc", .16));
+      polygon([[0, -height], [baseX * .78, -height * .48], [baseX, 0], [baseX * .3, -height * .25]], rgba("#111916", .22));
+      ellipse(0, 0, baseX, baseZ * .54, rgba(item.mesh.color, .95), rgba("#d8c9a3", .4), .045);
     } else {
-      ellipse(.07, .13, sx * .52, sz * .49, rgba("#0b1312", .18));
+      const canopyOffset = Math.max(0, elevation) * .48;
+      ctx.save(); ctx.translate(0, -canopyOffset);
+      ellipse(.1, .18, sx * .55, sz * .53, rgba("#0b1312", .28));
       const gradient = ctx.createRadialGradient(-sx * .2, -sz * .23, .02, 0, 0, Math.max(sx, sz) * .72);
       gradient.addColorStop(0, item.mesh.color); gradient.addColorStop(1, rgba("#09100f", .48));
-      ellipse(0, 0, sx * .5, sz * .5, gradient, rgba("#14201b", .38), .055);
+      ellipse(0, 0, sx * .5, sz * .5, gradient, rgba("#14201b", .48), .07);
       if (Math.max(sx, sz) > 1) {
-        for (let i = 0; i < 3; i++) ellipse((hash(i + Math.round(x * 10)) - .5) * sx * .42, (hash(i + Math.round(z * 12) + 8) - .5) * sz * .35, sx * .13, sz * .09, rgba(i ? "#fff2c7" : "#101b17", i ? .11 : .12));
+        const seed = Math.round(x * 37 + z * 19);
+        for (let i = 0; i < 5; i++) {
+          const px = (hash(i + seed) - .5) * sx * .56, pz = (hash(i + seed + 71) - .5) * sz * .48;
+          ellipse(px, pz, sx * (.12 + hash(i + 3) * .07), sz * (.07 + hash(i + 8) * .06), rgba(i % 2 ? "#fff2c7" : "#101b17", i % 2 ? .14 : .18));
+        }
+        ctx.strokeStyle = rgba("#fff2d1", .2); ctx.lineWidth = .045;
+        for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * sx * .1, -sz * .25); ctx.quadraticCurveTo(i * sx * .02, 0, i * sx * .18, sz * .27); ctx.stroke(); }
       }
+      ellipse(-sx * .19, -sz * .2, sx * .12, sz * .055, rgba("#fff8da", .2));
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -144,6 +173,13 @@ export function createRenderer(canvas, quality = "high") {
       polygon([[-.31, -.62], [0, -.81], [.31, -.62], [.25, -.43], [-.25, -.43]], "#a87b47", "#efd18d", .04);
       polygon([[-.48, -.2], [-.19, -.3], [0, -.08], [.19, -.3], [.48, -.2], [.26, .03], [0, -.02], [-.26, .03]], "#b08350", edge, .045);
     }
+    // Layered shoulder plates, a fitted sash and metal fasteners separate the outfit pieces.
+    polygon([[-.4, -.23], [-.58, -.12], [-.49, .13], [-.25, .08], [-.17, -.12]], rgba(primary, .92), rgba("#f3d89e", .62), .045);
+    polygon([[.4, -.23], [.58, -.12], [.49, .13], [.25, .08], [.17, -.12]], rgba(dark, .92), rgba("#f3d89e", .52), .045);
+    polygon([[-.32, .25], [0, .32], [.32, .25], [.28, .36], [0, .44], [-.28, .36]], rgba("#211f25", .78), rgba("#e7c98a", .46), .035);
+    ellipse(0, .35, .055, .055, job === "mage" ? "#c8b7ff" : job === "spellknight" ? "#9df3eb" : "#f4d489", "#fff0c4", .02);
+    ctx.strokeStyle = rgba("#fff3d1", .28); ctx.lineWidth = .035;
+    ctx.beginPath(); ctx.moveTo(-.19, -.27); ctx.lineTo(-.09, .16); ctx.moveTo(.19, -.27); ctx.lineTo(.1, .14); ctx.stroke();
     ellipse(-.14, -.47, .045, .055, "#332c29"); ellipse(.14, -.47, .045, .055, "#332c29");
     ellipse(-.15, -.49, .014, .018, "#fff1cc"); ellipse(.13, -.49, .014, .018, "#fff1cc");
     polygon([[-.15, -.15], [0, -.06], [.15, -.15], [0, .12]], job === "mage" ? "#d2c3ff" : job === "spellknight" ? "#95f1e8" : "#f2cf82", rgba("#ffffff", .55), .035);
@@ -173,6 +209,10 @@ export function createRenderer(canvas, quality = "high") {
       polygon([[-.39, -.54], [-.26, -.88], [0, -.96], [.28, -.8], [.39, -.48], [.2, -.62], [-.22, -.6]], rgba("#46372f", .9), "#272b29", .045);
       ellipse(-.12, -.45, .035, .045, "#3d312d"); ellipse(.12, -.45, .035, .045, "#3d312d");
     }
+    polygon([[-.3, .04], [-.12, .12], [.3, .01], [.34, .15], [-.22, .29]], "#5b4035", rgba("#eed5a2", .6), .035);
+    ellipse(.23, .11, .05, .05, "#e4c17d", "#fff0c4", .02);
+    ctx.strokeStyle = rgba("#fff0cc", .3); ctx.lineWidth = .035;
+    ctx.beginPath(); ctx.moveTo(-.26, -.23); ctx.lineTo(-.31, .34); ctx.moveTo(.26, -.23); ctx.lineTo(.3, .35); ctx.stroke();
     if (actor.kind === "shop" || actor.kind === "board") {
       ctx.fillStyle = "#f2d58e"; ctx.font = "bold .28px Georgia"; ctx.textAlign = "center"; ctx.fillText(actor.kind === "shop" ? "✦" : "?", 0, -1.08);
     }
@@ -328,6 +368,9 @@ export function createRenderer(canvas, quality = "high") {
     } else if (player) drawHero(actor, time);
     else if (npc) drawNpc(actor, time);
     else drawEnemy(actor, time);
+    ctx.strokeStyle = rgba("#fff5d9", player || npc ? .24 : boss ? .38 : .2);
+    ctx.lineWidth = boss ? .055 : .035;
+    ctx.beginPath(); ctx.ellipse(-.04, -.12, boss ? .68 : .47, boss ? .72 : .55, -.12, Math.PI * 1.08, Math.PI * 1.82); ctx.stroke();
     if (enemy && actor.frozen > 0) {
       ctx.save(); ctx.rotate(-time * 1.3); ctx.strokeStyle = "rgba(145,232,255,.85)"; ctx.lineWidth = .08; ctx.setLineDash([.2, .1]); ctx.beginPath(); ctx.ellipse(0, .04, 1.03, .81, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
     }
