@@ -633,7 +633,7 @@ export function createRenderer(canvas, quality = "high") {
   function render(scene) {
     resize(); frame++;
     const width = canvas.clientWidth, height = canvas.clientHeight;
-    const scale = Math.min(width / 38, height / 28) * Math.max(.72, Math.min(2, scene.zoom || 1));
+    const scale = Math.min(width / 38, height / 28) * Math.max(.9, Math.min(4.5, scene.zoom || 1));
     const cameraTarget = scene.camera?.target || [0, 0, 0], focusX = cameraTarget[0] || 0, focusZ = cameraTarget[2] || 0;
     const { zone, drawables = [], sprites = [], effects = [], timeOfDay = .5, weather = "clear" } = scene;
     const sky = zone?.sky || ["#8eaaa1", "#d8c59b"];
