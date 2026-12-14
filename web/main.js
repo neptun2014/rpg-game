@@ -1,4 +1,4 @@
-import { createRenderer } from "./game/renderer.js?v=20261214-models";
+import { createRenderer } from "./game/renderer.js?v=20261214-art-refresh";
 import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js";
 import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js";
 import { createWorld } from "./game/world.js";
@@ -153,6 +153,7 @@ export async function init() {
     phoneControls?.reset(); touchAimUntil = 0; aimPointer = null;
     game = new RPGGame(renderer, save, emit); ui.save = save; sharedSettings = { ...sharedSettings, ...save.settings };
     game.touchMode = phoneMode;
+    game.zoom = phoneMode ? 1.28 : 1;
     safeStorage.write(SETTINGS_KEY, sharedSettings); ui.showGame(); game.startMusic(); game.emitHud(); game.refreshInteraction(); game.autosave();
     if (game.defeated) ui.showDefeat(save.stats.lastDefeatGold || 0);
   }

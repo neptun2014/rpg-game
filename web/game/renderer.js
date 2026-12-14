@@ -91,6 +91,30 @@ export function createRenderer(canvas, quality = "high") {
       if (item.mesh.color.includes("#a6") || item.mesh.color.includes("#a6")) {
         ctx.strokeStyle = rgba("#f2ddb0", .2); ctx.lineWidth = .07; ctx.strokeRect(-size * sx / 2, -size * sz / 2, size * sx, size * sz);
       }
+    } else if (type === "sphere" && sx > 4.1 && sy > 2.45 && elevation > 1.2 && elevation < 3.2) {
+      // The large, low spheres are the village buildings. Give them a readable
+      // timber facade; the cone drawn over each one becomes its roof.
+      const half = sx * .47, height = sy * .62;
+      const wall = ctx.createLinearGradient(-half, -height, half, 0);
+      wall.addColorStop(0, rgba(item.mesh.color, .8));
+      wall.addColorStop(.52, item.mesh.color);
+      wall.addColorStop(1, rgba("#241d20", .55));
+      ellipse(.16, .17, half * 1.12, sz * .27, "rgba(8,14,13,.3)");
+      polygon([[-half, .08], [-half, -height * .66], [-half * .58, -height], [half * .58, -height], [half, -height * .66], [half, .08]], wall, rgba("#282522", .72), .1);
+      polygon([[0, -height * .68], [half * .58, -height], [half, -height * .66], [half, .08], [0, .17]], rgba("#171c1b", .28));
+      // Door, mullioned windows and warm interior light stay visible at gameplay scale.
+      ctx.fillStyle = "#352a24"; ctx.strokeStyle = rgba("#e0bc79", .82); ctx.lineWidth = .075;
+      ctx.beginPath(); ctx.roundRect(-.48, -.93, .78, 1.02, [.28, .28, .03, .03]); ctx.fill(); ctx.stroke();
+      ellipse(.17, -.45, .035, .035, "#f4d58d");
+      for (const wx of [-half * .58, half * .38]) {
+        ctx.fillStyle = "#a7dbbd"; ctx.strokeStyle = "#493a2c"; ctx.lineWidth = .13;
+        ctx.beginPath(); ctx.roundRect(wx - .37, -height * .72, .74, .62, .12); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "#e4ca8b"; ctx.lineWidth = .055;
+        ctx.beginPath(); ctx.moveTo(wx, -height * .72); ctx.lineTo(wx, -height * .1); ctx.moveTo(wx - .37, -height * .41); ctx.lineTo(wx + .37, -height * .41); ctx.stroke();
+      }
+      ctx.strokeStyle = rgba("#f2d5a0", .36); ctx.lineWidth = .075;
+      for (let i = 0; i < 4; i++) { const yy = -height * (.22 + i * .13); ctx.beginPath(); ctx.moveTo(-half * .88, yy); ctx.lineTo(half * .88, yy); ctx.stroke(); }
+      polygon([[-.78, .09], [-.67, -.16], [.58, -.16], [.76, .09]], "#75614b", "#d4bd91", .05);
     } else if (type === "torus") {
       ctx.beginPath(); ctx.ellipse(0, 0, sx * .46, sz * .46, 0, 0, Math.PI * 2);
       ctx.strokeStyle = item.mesh.color; ctx.lineWidth = Math.max(.06, Math.min(sx, sz) * .12); ctx.stroke();
@@ -123,7 +147,9 @@ export function createRenderer(canvas, quality = "high") {
       const gradient = ctx.createRadialGradient(-sx * .2, -sz * .23, .02, 0, 0, Math.max(sx, sz) * .72);
       gradient.addColorStop(0, item.mesh.color); gradient.addColorStop(1, rgba("#09100f", .48));
       ellipse(0, 0, sx * .5, sz * .5, gradient, rgba("#14201b", .48), .07);
-      const crown = elevation > 1.5 && sy > sz * 1.4 && sx > 1;
+      // Tree crowns are deliberately wider than they are tall in the top-down view.
+      // The old 1.4 ratio rejected every canopy created by world.js, leaving bare trunks.
+      const crown = elevation > 1.5 && sy > sz * 1.18 && sx > 1;
       if (crown) {
         const canopyColor = item.mesh.color;
         ellipse(-sx * .26, sz * .11, sx * .31, sz * .3, rgba(canopyColor, .88), rgba("#14201b", .36), .045);
@@ -369,7 +395,8 @@ export function createRenderer(canvas, quality = "high") {
   function drawPerson(actor, time) {
     const { x, z, color = "#d0b388", boss = false } = actor;
     const enemy = actor.role === "enemy", npc = actor.role === "npc", player = actor.role === "player";
-    const size = boss ? 1.08 : player ? .78 : npc ? .68 : actor.kind === "golem" ? .84 : .65;
+    // Keep the full-body silhouette legible on a phone as well as on desktop.
+    const size = boss ? 1.28 : player ? .98 : npc ? .84 : actor.kind === "golem" ? 1.02 : .86;
     const bob = Math.sin(time * (actor.speed ? 8 : 2.5) + x * 2) * (actor.speed ? .035 : .014);
     ctx.save(); ctx.translate(x, z + bob); ctx.scale(size, size);
     ellipse(.08, .3, .84, .39, "rgba(8,14,13,.32)");
@@ -688,7 +715,7 @@ export function createRenderer(canvas, quality = "high") {
   function render(scene) {
     resize(); frame++;
     const width = canvas.clientWidth, height = canvas.clientHeight;
-    const scale = Math.min(width / 38, height / 28) * Math.max(.9, Math.min(4.5, scene.zoom || 1));
+    const scale = Math.min(width / 38, height / 28) * Math.max(.78, Math.min(5.8, scene.zoom || 1));
     const cameraTarget = scene.camera?.target || [0, 0, 0], focusX = cameraTarget[0] || 0, focusZ = cameraTarget[2] || 0;
     const { zone, drawables = [], sprites = [], effects = [], timeOfDay = .5, weather = "clear" } = scene;
     const sky = zone?.sky || ["#8eaaa1", "#d8c59b"];

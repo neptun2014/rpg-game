@@ -129,7 +129,7 @@ export class RPGGame {
 
   zoomBy(deltaY) {
     if (!Number.isFinite(deltaY)) return;
-    this.zoom = clamp(this.zoom * Math.exp(-deltaY * .0018), .9, 4.5);
+    this.zoom = clamp(this.zoom * Math.exp(-deltaY * .0018), .78, 5.8);
   }
 
   getMaxZone() {
