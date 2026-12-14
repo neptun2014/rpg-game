@@ -1,29 +1,110 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="he" dir="rtl">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>SPA Template</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111b1c" />
+  <meta name="description" content="Realms of the Forgotten — a story-rich, browser-based 2D fantasy RPG." />
+  <title>Realms of the Forgotten</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
-  <!-- No bundler: bare module specifiers resolve through this import map.
-       Add libraries here (a CDN URL or a local copy) and import them by name. -->
   <script type="importmap">
-  {
-    "imports": {
-      "app": "./main.js"
-    }
-  }
+  { "imports": { "app": "./main.js" } }
   </script>
 </head>
 <body>
-  <main id="app">
-    <h1>Hello, world!</h1>
-    <p id="status">Loading…</p>
+  <main id="game-root" aria-label="Realms of the Forgotten">
+    <canvas id="world" aria-label="Two dimensional game world"></canvas>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div id="loading" class="loading"><span class="loading-mark">✦</span><span data-i18n="loading">הקסם מתעורר…</span></div>
+
+    <section id="title-screen" class="screen title-screen hidden" aria-labelledby="game-title">
+      <div class="title-wordmark"><div class="sigil">✦</div><p class="eyebrow" data-i18n="eyebrow">אגדות הממלכה הנשכחת</p><h1 id="game-title">Realms <i>of the</i><br />Forgotten</h1><div class="title-rule"><span>✧</span></div><p class="title-subtitle" data-i18n="subtitle">חמישה גבישים. ממלכה אחת. אור אחרון.</p></div>
+      <div class="title-card">
+        <div id="menu-main" class="menu-main">
+          <p class="menu-kicker" data-i18n="journey">המסע שלך מתחיל כאן</p>
+          <button id="new-game" class="button button-primary" data-i18n="newGame">התחלת מסע חדש</button>
+          <button id="continue-game" class="button button-ghost hidden" data-i18n="continue">המשך מסע</button>
+          <button id="load-slots" class="button button-ghost" data-i18n="loadGame">משבצות שמירה</button>
+          <button id="open-settings" class="button button-ghost" data-i18n="settings">הגדרות</button>
+          <div class="language-row"><span data-i18n="language">שפה</span><button id="language-toggle" class="text-button">עברית <span>↔</span> English</button></div>
+          <p class="menu-footnote" data-i18n="localSave">נשמר במכשיר שלך · אין צורך בחיבור קבוע</p>
+        </div>
+        <div id="character-creation" class="character-creation hidden">
+          <div class="section-heading"><button id="back-title" class="icon-button" aria-label="Back">←</button><div><p class="eyebrow" data-i18n="createHero">יצירת דמות</p><h2 data-i18n="choosePath">בחרי את דרכך</h2></div></div>
+          <label class="field-label" for="hero-name" data-i18n="heroName">שם ההרפתקנית</label>
+          <input id="hero-name" maxlength="18" autocomplete="off" value="אורית" />
+          <label id="campaign-label" class="field-label" for="hero-campaign">עלילה</label>
+          <select id="hero-campaign" class="appearance-select" aria-describedby="campaign-description"></select>
+          <p id="campaign-description" class="campaign-description"></p>
+          <label class="field-label" for="hero-appearance" data-i18n="appearance">מראה</label>
+          <select id="hero-appearance" class="appearance-select"><option value="dawn">✧ · Dawn</option><option value="olive">❋ · Wildwood</option><option value="ember">◈ · Ember</option><option value="moon">☾ · Moonlit</option></select>
+          <p class="field-label profession-label" data-i18n="profession">מקצוע</p>
+          <div id="job-list" class="job-list" role="radiogroup" aria-label="Choose your profession"></div>
+          <button id="begin-game" class="button button-primary" data-i18n="beginJourney">אל תוך האגדה <span>✦</span></button>
+        </div>
+        <div id="save-screen" class="save-screen hidden">
+          <div class="section-heading"><button id="back-saves" class="icon-button" aria-label="Back">←</button><div><p class="eyebrow" data-i18n="saveSlots">משבצות שמירה</p><h2 data-i18n="chooseSave">בחרי מסע</h2></div></div>
+          <div id="save-list" class="save-list"></div>
+          <button id="export-save" class="button button-ghost hidden" data-i18n="exportSave">ייצוא קובץ שמירה</button>
+          <button id="import-save" class="text-button" data-i18n="importSave">ייבוא קובץ שמירה</button><input id="import-file" type="file" accept="application/json" hidden />
+        </div>
+        <div id="settings-screen" class="settings-screen hidden">
+          <div class="section-heading"><button id="back-settings" class="icon-button" aria-label="Back">←</button><div><p class="eyebrow" data-i18n="settings">הגדרות</p><h2 data-i18n="tuneJourney">התאמת המסע</h2></div></div>
+          <label class="setting-line"><span data-i18n="quality">איכות גרפית</span><select id="quality"><option value="high" data-i18n="high">גבוהה</option><option value="medium" data-i18n="medium">בינונית</option><option value="low" data-i18n="low">חסכונית</option></select></label>
+          <label class="setting-line"><span data-i18n="screenShake">רעידת מצלמה</span><input id="shake-toggle" type="checkbox" checked /></label>
+          <label class="setting-line"><span data-i18n="sound">צליל ואווירה</span><input id="sound-toggle" type="checkbox" checked /></label>
+          <label class="setting-line"><span data-i18n="musicVolume">עוצמת מוזיקה</span><input id="music-volume" data-audio-setting="musicVolume" type="range" min="0" max="100" value="65" /></label>
+          <label class="setting-line"><span data-i18n="effectsVolume">עוצמת אפקטים</span><input id="effects-volume" data-audio-setting="effectsVolume" type="range" min="0" max="100" value="80" /></label>
+          <button id="show-controls" class="button button-ghost" data-i18n="controls">שליטה ומקשים</button>
+          <div id="controls-list" class="controls-list hidden"></div>
+        </div>
+      </div>
+      <p class="title-legal">© REALMS OF THE FORGOTTEN <span>·</span> 2026</p>
+    </section>
+
+    <section id="hud" class="hud hidden" aria-label="Game interface">
+      <div class="hud-top">
+        <div class="quest-card glass-card"><span class="card-glyph">✧</span><div><p id="quest-label" class="eyebrow"></p><h2 id="quest-title"></h2><div class="quest-task-summary"><p id="quest-objective"></p><span id="quest-step-count"></span></div><div class="quest-progress"><span id="quest-progress-fill"></span></div></div><button id="journal-button" class="tiny-button" title="Journal">J</button></div>
+        <div class="world-heading"><p id="chapter-label" class="eyebrow"></p><h2 id="zone-name"></h2><span id="weather-label" class="weather-label">☀</span></div>
+        <div class="minimap-card glass-card"><canvas id="minimap" width="180" height="180" aria-label="Mini map"></canvas><div class="minimap-info"><span id="day-label">DAY 01</span><span id="time-label">08:00</span></div><button id="map-button" class="tiny-button map-open" title="Map" data-i18n-label="map"><span class="desktop-shortcut">M</span><span class="phone-shortcut" aria-hidden="true">⌖</span></button></div>
+        <aside class="side-quest-card glass-card" aria-labelledby="side-hud-title">
+          <header><h2 id="side-hud-title" data-i18n="sideQuest">משימות צד</h2><button id="side-hud-journal" class="tiny-button" type="button" title="משימות צד" aria-label="משימות צד"><span class="desktop-shortcut">↗</span><span class="phone-shortcut" aria-hidden="true">☷</span></button></header>
+          <div id="side-hud-content"></div>
+        </aside>
+      </div>
+      <div id="target-card" class="target-card glass-card hidden"><div class="target-line"><span id="target-name"></span><span id="target-level"></span></div><div class="target-health"><span id="target-health-fill"></span></div></div>
+      <div class="hud-bottom">
+        <div class="hero-status glass-card"><div id="hero-emblem" class="hero-emblem">✦</div><div class="status-main"><div class="hero-name-row"><span id="hero-name-hud"></span><span id="hero-level"></span></div><div class="bar health-bar"><span id="health-fill"></span></div><div class="bar mana-bar"><span id="mana-fill"></span></div><div class="bar stamina-bar"><span id="stamina-fill"></span></div></div></div>
+        <div id="hotbar" class="hotbar"></div>
+        <div class="right-actions"><button id="inventory-button" class="round-action" title="Inventory">▧<span>I</span></button><button id="skills-button" class="round-action" title="Skills">✧<span>K</span></button><button id="pause-button" class="round-action" title="Pause">Ⅱ<span>Esc</span></button></div>
+      </div>
+      <div id="touch-controls" class="touch-controls" data-i18n-label="touchControls" aria-label="בקרת מגע">
+        <div id="touch-stick" class="touch-stick" data-i18n-label="touchMove" aria-label="ג׳ויסטיק תנועה"><span></span></div>
+        <div class="touch-buttons">
+          <button type="button" data-touch-action="jump" data-i18n-label="touchJump" aria-label="קפיצה"><span aria-hidden="true">↑</span><small data-i18n="touchJump">קפיצה</small></button>
+          <button type="button" data-touch-action="block" data-i18n-label="touchBlock" aria-label="חסימה"><span aria-hidden="true">◈</span><small data-i18n="touchBlock">חסימה</small></button>
+          <button type="button" class="no-target" data-touch-action="interact" data-i18n-label="touchInteract" aria-label="פעולה" disabled><span aria-hidden="true">✋</span><small data-i18n="touchInteract">פעולה</small></button>
+          <button type="button" data-touch-action="dodge" data-i18n-label="touchDodge" aria-label="התחמקות"><span aria-hidden="true">↝</span><small data-i18n="touchDodge">התחמקות</small></button>
+          <button type="button" class="touch-attack" data-touch-action="attack" data-i18n-label="touchAttack" aria-label="תקיפה"><span aria-hidden="true">⚔</span><small data-i18n="touchAttack">תקיפה</small></button>
+        </div>
+      </div>
+      <div id="interact-hint" class="interact-hint hidden"><kbd>E</kbd><span id="interact-label"></span></div>
+      <div id="crosshair" class="crosshair hidden"><i></i><i></i><i></i><i></i></div>
+      <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+      <div id="floating-layer" class="floating-layer" aria-hidden="true"></div>
+    </section>
+
+    <section id="dialog" class="dialog-screen hidden" role="dialog" aria-modal="true">
+      <div class="dialog-panel"><div class="dialog-ornament">❧</div><p id="dialog-speaker" class="eyebrow"></p><p id="dialog-text" class="dialog-text"></p><div id="dialog-choices" class="dialog-choices"></div></div>
+    </section>
+
+    <section id="overlay" class="overlay hidden" role="dialog" aria-modal="true"><div id="overlay-content" class="overlay-panel"></div></section>
   </main>
   <script type="module">
     import { init } from "app";
-    init();
+    init().catch((error) => { document.querySelector("#loading").textContent = `Could not start the game: ${error.message}`; console.error(error); });
   </script>
 </body>
 </html>
