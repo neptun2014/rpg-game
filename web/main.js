@@ -250,6 +250,8 @@ export async function init() {
       onAction(action) {
         if (action === "attack") { aimPhoneAction(); game.attack(); }
         else if (action === "block") aimPhoneAction();
+        else if (action === "zoom-in") game.zoomBy(-155);
+        else if (action === "zoom-out") game.zoomBy(155);
         else if (action === "jump") jumpPressed = true;
         else if (action === "dodge") dodgePressed = true;
         else if (action === "interact") game.interact();
