@@ -1,4 +1,4 @@
-import { createRenderer } from "./game/renderer.js";
+import { createRenderer } from "./game/renderer.js?v=20261214-models";
 import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js";
 import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js";
 import { createWorld } from "./game/world.js";

@@ -123,6 +123,18 @@ export function createRenderer(canvas, quality = "high") {
       const gradient = ctx.createRadialGradient(-sx * .2, -sz * .23, .02, 0, 0, Math.max(sx, sz) * .72);
       gradient.addColorStop(0, item.mesh.color); gradient.addColorStop(1, rgba("#09100f", .48));
       ellipse(0, 0, sx * .5, sz * .5, gradient, rgba("#14201b", .48), .07);
+      const crown = elevation > 1.5 && sy > sz * 1.4 && sx > 1;
+      if (crown) {
+        const canopyColor = item.mesh.color;
+        ellipse(-sx * .26, sz * .11, sx * .31, sz * .3, rgba(canopyColor, .88), rgba("#14201b", .36), .045);
+        ellipse(sx * .27, sz * .12, sx * .3, sz * .29, rgba(canopyColor, .94), rgba("#14201b", .32), .045);
+        ellipse(-sx * .04, -sz * .22, sx * .27, sz * .25, rgba("#fff3c2", .14));
+        for (let i = 0; i < 7; i++) {
+          const px = (hash(i + Math.round(x * 19)) - .5) * sx * .62;
+          const pz = (hash(i + Math.round(z * 23) + 37) - .5) * sz * .53;
+          ellipse(px, pz, sx * (.12 + hash(i + 3) * .05), sz * (.095 + hash(i + 9) * .045), rgba(i % 2 ? "#d7e7a0" : "#102b20", i % 2 ? .2 : .22));
+        }
+      }
       if (Math.max(sx, sz) > 1) {
         const seed = Math.round(x * 37 + z * 19);
         for (let i = 0; i < 5; i++) {
@@ -357,7 +369,7 @@ export function createRenderer(canvas, quality = "high") {
   function drawPerson(actor, time) {
     const { x, z, color = "#d0b388", boss = false } = actor;
     const enemy = actor.role === "enemy", npc = actor.role === "npc", player = actor.role === "player";
-    const size = boss ? .82 : player ? .52 : npc ? .46 : actor.kind === "golem" ? .57 : .43;
+    const size = boss ? 1.08 : player ? .78 : npc ? .68 : actor.kind === "golem" ? .84 : .65;
     const bob = Math.sin(time * (actor.speed ? 8 : 2.5) + x * 2) * (actor.speed ? .035 : .014);
     ctx.save(); ctx.translate(x, z + bob); ctx.scale(size, size);
     ellipse(.08, .3, .84, .39, "rgba(8,14,13,.32)");
