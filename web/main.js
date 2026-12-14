@@ -1,8 +1,8 @@
-import { createRenderer } from "./game/renderer.js?v=20261214-economy-alchemy";
-import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js?v=20261214-economy-alchemy";
-import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js?v=20261214-economy-alchemy";
-import { createWorld } from "./game/world.js?v=20261214-economy-alchemy";
-import { GameUI } from "./game/ui.js?v=20261214-economy-alchemy";
+import { createRenderer } from "./game/renderer.js?v=20261214-trade-alchemy-map";
+import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js?v=20261214-trade-alchemy-map";
+import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js?v=20261214-trade-alchemy-map";
+import { createWorld } from "./game/world.js?v=20261214-trade-alchemy-map";
+import { GameUI } from "./game/ui.js?v=20261214-trade-alchemy-map";
 import { bindPhoneControls, usesTouchLayout } from "./game/phone-controls.js";
 
 const SAVE_KEY = "realms-forgotten-saves-v1";
