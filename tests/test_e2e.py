@@ -136,6 +136,7 @@ def _visit_professional(page, npc_id, service):
 def test_workshop(server_url, page):
     _new_mage(server_url, page)
     _visit_professional(page, "blacksmith", "forge")
+    page.locator('[data-op="kind"][data-value="0"]').click()
     page.locator('[data-text="name"]').fill("Silver echo")
     for i in range(4):
         page.locator('[data-op="stock"]').nth(i).click()

@@ -19,7 +19,7 @@ const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replac
 const tiers=["רגיל|Common","לא נפוץ|Uncommon","נדיר|Rare","אפי|Epic","אגדי|Legendary","מיתי|Mythic"].map(s=>s.split("|"));
 export function context(g){
  const l=g.lang()==="he"?0:1,t=(he,en)=>l?en:he,s=g.save,w=s.workshop;
- const d=g.draft??={...labDefaults,...spellDefaults,kind:0,parts:[0,1,3,2],q:2,name:""};
+ const d=g.draft??={...labDefaults,...spellDefaults,kind:null,parts:[0,1,3,2],q:2,name:""};
  const btn=(a,label,v="",ok=true)=>`<button class="compact-button" data-action="work" data-op="${a}" data-value="${esc(v)}" ${ok?"":"disabled"}>${esc(label)}</button>`;
  const select=(key,title,rows,current)=>`<label>${esc(title)}<select data-field="${key}">${rows.map(([v,label])=>`<option value="${esc(v)}" ${String(current)===String(v)?"selected":""}>${esc(label)}</option>`).join("")}</select></label>`;
  const input=(key,title,value)=>`<label>${title}<input maxlength="30" data-text="${key}" value="${esc(value)}"></label>`;
@@ -31,11 +31,12 @@ export function context(g){
  return {g,s,w,d,l,t,btn,select,input,stats,delta,esc};
 }
 export function startTrial(g,mode) {
- g.trial={mode,start:performance.now(),energy:50,hits:[]};
+ const design=mode==="forge"?signature(g.draft):null;
+ g.trial={mode,design,start:performance.now(),energy:50,hits:[]};
 }
-export function trialView({g,t,btn}){
+export function trialView({g,t,btn,d,l}){
  const a=g.trial;
- return `<article><h3>${t("איזון קסום","Arcane balance")} · ${a.hits.length}/3</h3>
+ return `<article><h3>${a.mode==="forge"?t("חישול","Forging")+" · "+kinds[d.kind][l]:t("איזון קסום","Arcane balance")} · ${a.hits.length}/3</h3>
  <p>${t("כוונו למרכז שלוש פעמים בקצב אחיד. כל פעימה מזיזה את האנרגיה. החזירו אותה ל־50 לפני הסיום.","Hit the center three times consistently. Each pulse shifts energy. Restore it to 50 before finishing.")}</p>
  <div class="beat"><i></i></div><p dir="ltr">${a.hits.map(n=>Math.round(n*100)+"%").join(" · ")}</p>
  ${btn("tap",t("פעימה","Pulse"),"",a.hits.length<3)}
@@ -50,7 +51,11 @@ function comparisonBase(g,slot,current){
 }
 function forgeView(c){
  const {s,g,d,w,l,t,btn,select,input,stats,delta}=c;
- const old=findItem(w,d.edit),p=preview(g,d,old?.quality??d.q,old);
+ const old=findItem(w,d.edit);
+ const chooser=old?"":`<fieldset class="forge-kinds"><legend>${t("מה לחשל?","What would you like to forge?")}</legend>
+ ${kinds.map((kind,i)=>`<button class="compact-button" data-action="work" data-op="kind" data-value="${i}" aria-pressed="${d.kind===i}">${d.kind===i?"✓ ":""}${kind[l]}</button>`).join("")}</fieldset>`;
+ if(!kinds[d.kind])return chooser+`<p>${t("בחרו סוג ציוד כדי לבחור חומרים ולראות את המחיר.","Select a type to choose materials and see the price.")}</p>`;
+ const p=preview(g,d,old?.quality??d.q,old),type=kinds[d.kind][l];
  const equipped=findItem(w,w.equipped[p.slot]);
  const base=comparisonBase(g,p.slot,equipped);
  const plan=w.plans.find(v=>signature(v)===signature(d));
@@ -58,27 +63,27 @@ function forgeView(c){
  const needs=[...new Set(bill)].map(v=>[metals[v],bill.filter(k=>k===v).length]);
  const ready=smith(g)&&bill.length&&s.gold>=p.cost&&needs.every(([m,n])=>s.inventory[m.key]>=n);
  const parts=[isWeapon(p.slot)?t("גוף הנשק","Body"):t("ליבה","Core"),t("מסגרת או ידית","Frame or grip"),t("גביש","Crystal"),t("רונה","Rune")];
- return `<p>${smith(g)?t("בחרו רכיבים, השיגו את החסר ולחצו על פעימה במרכז הפס.","Pick parts, buy missing supplies and strike the middle of the bar."):t("לתצוגה בלבד. גשו לנפח בכפר כדי ליצור.","Preview only. Visit the Haven smith to craft.")}</p>
+ const plans=w.plans.map((x,i)=>x.kind===d.kind?btn("plan",type+" · "+x.name,i):"").join("");
+ return `${chooser}<p>${t("בחרו ארבעה חומרים. לחצו על ＋ לקניית חומר חסר.","Choose four materials. Press ＋ to buy missing supplies.")}</p>
  <div class="work-grid"><article>
- ${old?`<h3>${esc(old.name)}</h3>${btn("new",t("חזרה ליצירה","New design"))}`:select("kind",t("סוג","Type"),kinds.map((k,i)=>[i,k[l]]),d.kind)+input("name",t("שם אישי","Custom name"),d.name)}
+ ${old?`<h3>${esc(old.name)}</h3>${btn("new",t("חזרה ליצירה","New design"))}`:input("name",t("שם אישי","Custom name"),d.name)}
  ${d.parts.map((id,i)=>{
    const m=metals[id];
    return select("part"+i,parts[i],metals.map(x=>[x.id,`${x.name[l]} ×${s.inventory[x.key]||0} · ${x.price}◈`]),id)+
    `<small>${stats(p.sources[i].stats)} · ◆ ${m.capacity*(i===2?2:1)}</small>
    <details><summary>${tiers[m.rarity][l]} · ${t("תכונות חומר","Material stats")}</summary>${t("קשיחות","Hardness")} ${m.hard} · ${t("משקל","Weight")} ${m.weight} · ${t("גמישות","Flexibility")} ${m.flex} · ${t("מוליכות","Conductivity")} ${m.magic} · ${t("עמידות","Durability")} ${m.life} · ${stats({damage:m.damage,defense:m.defense,rate:m.rate})} · ◆ ${m.capacity}</details>`;
  }).join("")}</article><article>
- <h3>${esc(p.name)} · ${tiers[p.rarity][l]}</h3>
+ <h3>${type}${p.name===type?"":" · "+esc(p.name)} · ${tiers[p.rarity][l]}</h3>
  ${old?qualities[p.quality][l]:select("q",t("הדמיית איכות","Preview quality"),qualities.map((a,i)=>[i,a[l]]),d.q)}
  <p>${stats(totals(p))}</p>
  <p>${t("עמידות","Durability")} ${p.max} · ${t("קיבולת","Capacity")} ◆ ${p.capacity}</p>
  <div>${t("מול הציוד הנוכחי","Compared with worn gear")}<br>${delta(totals(p),base)||"="}</div>
  <p>${t("עבודה","Fee")} ${p.cost} ◈ · ${t("שווי","Value")} ${p.value} ◈ · ${t("מכירה","Sale")} ${p.sale} ◈</p>
  ${needs.map(([m,n])=>`<div>${m.name[l]} ${s.inventory[m.key]||0}/${n} ${m.zone<=g.maxZone?btn("stock","＋ "+m.price+" ◈",m.id,smith(g)&&s.gold>=m.price):t("אזור","Region")+" "+(m.zone+1)}</div>`).join("")}
- ${old?btn("replace",t("החלפה ללא החזר","Replace without salvage"),old.id,ready):btn("trial",t("נפחות בתזמון","Timed forge"),"forge",ready)+
- (d.earned!=null?btn("make",t("יצירה","Craft")+" · "+qualities[d.earned][l],"",ready):"")+
- (plan?btn("quick",t("מהירה","Quick")+" · "+qualities[Math.min(plan.quality,2)][l],"",ready):"")}
- <p>${t("כל יצירה נשמרת כתבנית. איכות מהירה מוגבלת לטובה.","Each craft saves a plan. Quick craft caps at Fine.")}</p>
- ${w.plans.map((x,i)=>btn("plan",x.name,i)).join("")}</article></div>
+ ${old?btn("replace",t("החלפה ללא החזר","Replace without salvage"),old.id,ready):btn("trial",t("נפחות בתזמון","Timed forge")+" · "+type,"forge",ready)+
+ (d.earned!=null?btn("make",t("יצירה","Craft")+" · "+type+" · "+qualities[d.earned][l],signature(d),ready):"")+
+ (plan?btn("quick",t("יצירה מהירה","Quick craft")+" · "+type+" · "+qualities[Math.min(plan.quality,2)][l],signature(d),ready):"")}
+ ${!old&&plans?`<details><summary>${t("תבניות שמורות","Saved plans")} · ${type}</summary>${plans}</details>`:""}</article></div>
  <article><h3>${t("נפחות","Smithing")} · ${forgeLevel(w)} · ${w.xp} XP</h3>
  ${branches.map((b,i)=>btn("train",b[l]+" "+(w.training[i]||0)+"/3 · "+(i===4?"−10%":"+5%"),i,(w.training[i]||0)<3&&forgeLevel(w)>branches.reduce((n,_,j)=>n+(w.training[j]||0),0))).join("")}
  <p>${t("נקודה בכל רמה. שלושת הענפים הראשונים מחזקים את הסוג המתאים, חומרים נדירים מוסיפים בונוס מדרגת נדיר ושדרוגים מוזילים חיזוק.","One point per level. First three improve matching gear, rare training adds power from Rare onward and refining cuts upgrade cost.")}</p></article>`;
@@ -90,7 +95,7 @@ function gearView(c){
  <div class="worn-list">${wornItems.map(i=>`<span>${kinds[i.kind][l]} · ${esc(i.name)} ${i.life?"✓":t("דרוש תיקון","Broken")}</span>`).join("")}</div>
  ${t("אפשר ללבוש פריט אחד מכל סוג, כולל חרב, קשת ומטה יחד. רק פריט מאותו סוג יוחלף.","Equip one of each type, including a sword, bow and staff together. Only a matching type is replaced.")}</aside>
  <div class="work-grid">`+
- w.items.filter(i=>!i.stored).map(i=>{
+ w.items.filter(i=>!i.stored).reverse().map(i=>{
   const worn=w.equipped[i.slot]===i.id,up=preview(g,i,i.quality,{...i,rank:i.rank+1}),at=smith(g);
   const current=findItem(w,w.equipped[i.slot]);
   return `<article><h3>${worn?"✓ ":""}${esc(i.name)} +${i.rank}</h3>${kinds[i.kind][l]} · ${tiers[i.rarity][l]} · ${qualities[i.quality][l]} · ${i.life}/${i.max} · ◆ ${i.sources.reduce((n,x)=>n+(x.load||0),0)}/${i.capacity}
@@ -111,7 +116,7 @@ export function workshop(ui,g,tab="forge"){
  if(tab==="lab"&&!g.nearAlchemyStation())tabs.lab=t("תוצרים ויומן","Batches & log");
  const body=g.trial?trialView(c):screens[tab](c,ui);
  const help={
-  forge:t("בחרו ארבעה רכיבים ליד הנפח בכפר. לחצו על + כדי לקנות יחידה חסרה.","Choose four parts near the village smith. Use + to buy one missing unit."),
+  forge:t("בחרו סוג ציוד ואז ארבעה חומרים. בסיום החישול אשרו את סוג הפריט והאיכות.","Pick a gear type and four materials. Confirm the type and quality after forging."),
   spells:t("בחרו יסוד, צורה והתנהגות. אחרי השמירה בחרו מקש ולחצו על ציוד.","Choose an element, shape and behavior. Save, select a slot and equip."),
   paths:t("ההתמחות הראשונה בחינם מרמה 2. אפשר לשמור שילובי ציוד וכוחות גם במסך הכוחות.","Your first path is free at level 2. Save loadouts from Skills at any time outside combat."),
   runes:t("הכינו תמצית במעבדה ובחרו פריט שחישלתם. לכל רונה דרושה קיבולת פנויה.","Make an essence at a lab and choose forged gear. Each rune needs free capacity."),
@@ -132,6 +137,11 @@ export function workAction(ui,op,v){
     (op==="tool"&&!nearService(g,"gather"))||(["edit","train","plan","new"].includes(op)&&!smith(g)))return;
  if(op==="go"){g.trial=null;tab=v;if(v==="lab"){d.ids=[...ui.alchemySelection];d.control=.5;}}
  else if(op==="guide")w.guides[tab]=true;
+ else if(op==="kind"&&tab==="forge"){
+   if(!kinds[v]||findItem(w,d.edit))return;
+   if(d.kind===+v)return;
+   Object.assign(d,{kind:+v,name:"",edit:null,earned:null,earnedDesign:null});
+ }
  else if(op==="trial")startTrial(g,v);
  else if(op==="cancel")g.trial=null;
  else if(op==="energy"&&g.trial)g.trial.energy=Math.min(100,Math.max(0,g.trial.energy+Number(v)));
@@ -139,7 +149,13 @@ export function workAction(ui,op,v){
    const pos=1-Math.abs(((performance.now()-g.trial.start)%2200)/1100-1);
    g.trial.hits.push(pos);g.trial.energy+=pos<.5?-10:10;g.sound(250+pos*380);
  }else if(op==="finish"&&g.trial?.hits.length===3){
-   const a=g.trial;if(a.mode==="lab")d.control=score(a.hits,a.energy,s.alchemy.stationTier*.035);else d.q=d.earned=Math.min(4,Math.floor(score(a.hits,a.energy)*5));g.trial=null;
+   const a=g.trial;
+   if(a.mode==="lab")d.control=score(a.hits,a.energy,s.alchemy.stationTier*.035);
+   else if(a.design===signature(d)){
+     d.earnedDesign=a.design;
+     d.q=d.earned=Math.min(4,Math.floor(score(a.hits,a.energy)*5));
+   }else ok=false;
+   g.trial=null;
  }else if(op==="sort")d.sorted=!d.sorted;
  else if(op==="legacy")ok=legacy(g);
  else if(tab==="vault"){ok=vaultAction(g,op,v);if(ok==="fight"){ui.closePanel();return;}}
@@ -163,12 +179,21 @@ export function workAction(ui,op,v){
    if(ok)g.addItem(m.key);
  }else if(op==="plan"||op==="edit"||op==="new"){
    const p=op==="plan"?w.plans[v]:op==="edit"?findItem(w,v):null;
+   if(op==="plan"&&p?.kind!==d.kind)return;
    g.draft=p?{...labDefaults,...spellDefaults,kind:p.kind,name:p.name,parts:[...p.parts],q:p.quality,edit:p.id}:null;tab="forge";
  }else if(op==="quick"||op==="make"){
-   ok=forge(g,d,d.earned,op==="quick");if(ok){tab="gear";d.earned=null;}
+   const quick=op==="quick";
+   const matches=tab==="forge"&&v===signature(d)&&(quick||d.earnedDesign===v&&d.earned!=null);
+   const item=matches&&forge(g,d,d.earned,quick);
+   ok=!!item;
+   if(item){
+     tab="gear";
+     ui.toast(t("החישול הושלם","Crafted")+" · "+kinds[item.kind][c.l],"reward");
+     Object.assign(d,{kind:null,name:"",earned:null,earnedDesign:null});
+   }
  }else {ok=changeGear(g,op,v,d);if(ok&&op==="replace"){tab="gear";g.draft=null;}}
  if(!ok)ui.toast(t("אין מספיק משאבים או שהפעולה אינה זמינה","Missing resources or action unavailable"),"warning");
- else if(!["go","tap","energy","cancel","trial"].includes(op)){g.autosave();g.emitHud();g.audioCue(({quick:"forge",make:"forge",refine:"forge",batch:"distill",inscribe:"inscribe",saveSpell:"compose"})[op]||"reward");}
+ else if(!["go","kind","tap","energy","cancel","trial"].includes(op)){g.autosave();g.emitHud();g.audioCue(({quick:"forge",make:"forge",refine:"forge",batch:"distill",inscribe:"inscribe",saveSpell:"compose"})[op]||"reward");}
  const panel=document.querySelector("#overlay-content"),top=panel.scrollTop;
  const preserve=ui.currentPanel?.tab===tab&&!["trial","finish","cancel","edit","plan"].includes(op);
  ui.openPanel("work",{tab});panel.scrollTop=preserve?top:0;

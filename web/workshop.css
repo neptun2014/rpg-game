@@ -1,6 +1,10 @@
 .work {color:#e8dfc6;font:14px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
 .work nav {display:flex;flex-wrap:wrap;gap:5px;margin-block:10px}
 .work-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:12px}
+.work .forge-kinds {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;margin:12px 0;padding:12px;border:1px solid #c8ae7555}
+.forge-kinds legend {color:#f4d38c;font-weight:600;padding:0 8px}
+.work .forge-kinds button {margin:0;min-height:44px;padding:6px 2px}
+.work .forge-kinds button[aria-pressed=true] {background:#4d4128;color:#ffebba;border-color:#f1c969;box-shadow:inset 0 0 0 1px #f1c969}
 .work article {min-width:0;padding:14px;border:1px solid #c8ae7544;background:linear-gradient(140deg,#324c4444,#0d1518aa);margin-block:8px;animation:temper .24s ease-out}
 .work h3 {font-size:17px;color:#f4d38c;margin:0 0 6px}
 .worn-list {display:flex;flex-wrap:wrap;gap:5px;margin-block:6px}

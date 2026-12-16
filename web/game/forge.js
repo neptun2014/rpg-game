@@ -57,6 +57,7 @@ export function train(w,branch) {
  w.training[branch]=(w.training[branch]||0)+1;return true;
 }
 export function forge(g,d,quality,quick=false){
+ if(!Number.isInteger(d.kind)||!kinds[d.kind])return false;
  const s=g.save,w=s.workshop,plan=w.plans.find(p=>signature(p)===signature(d));
  if(!smith(g)||s.hp<=0||w.items.length>=80||quick&&!plan)return false;
  const item=preview(g,d,quick?Math.min(2,plan.quality):quality);
