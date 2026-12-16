@@ -42,3 +42,22 @@ test("forge all types, deterministic previews, gated plans and salvage once",()=
  assert.ok(score([.5,.5,.5],50)>score([0,1,0],90));
  for(const m of metals)assert.ok(preview(g,{kind:0,parts:Array(4).fill(m.id)},4).sale<4*m.price+8+4*m.rarity);
 });
+
+import {blend,research,useBatch,ingredients,potions} from "../web/game/alchemy.js";
+test("65 ingredients, deterministic reactions, bounded payouts, multi-effect use",()=>{
+ const g=hero(),s=g.save,a=s.alchemy;a.stationTier=3;a.level=10;
+ assert.equal(new Set(ingredients.map(i=>i.id)).size,65);
+ assert.equal(potions.length,20);
+ for(const m of ingredients)for(const n of ingredients)if(n!==m){
+   const b=blend(a,[m.id,n.id],3,0,1);
+   assert.ok(b.sale*b.count<b.value*2);
+   assert.deepEqual(b,blend(a,[n.id,m.id],3,0,1));
+ }
+ Object.assign(g.player,{x:19,z:2});
+ const ids=["moonleaf","dewcap","silvermoss"];
+ for(const id of ids)g.addItem("ingredient:"+id);
+ const b=research(g,{ids,mode:2,product:0,control:1});
+ assert.equal(b.effects.length,3);assert.equal(research(g,{ids}),false);
+ s.hp=5;s.mp=3;assert.ok(useBatch(g,b.id));assert.ok(s.hp>5);assert.equal(useBatch(g,b.id),false);
+ assert.equal(s.workshop.journal.length,1);
+});

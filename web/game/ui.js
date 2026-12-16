@@ -1,8 +1,10 @@
+import {knownTraits} from "./alchemy.js?v=20261216-workshop";
+import {names} from "./attributes.js";
 import { workshop, workAction, bindWork } from "./workshop.js";
 import { campaignById, campaigns, classUpgrades, enemies, jobs, itemNames, maxPerkRank, rarity, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillCosts, zones } from "./content.js?v=20261214-economy-alchemy";
 import { regionHalf, regionLength } from "./world.js?v=20261214-economy-alchemy";
 import { audioDefaults } from "./audio.js";
-import { ingredients, potions } from "./alchemy.js?v=20261214-economy-alchemy";
+import { ingredients, potions } from "./alchemy.js?v=20261216-workshop";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const langTable = {
@@ -586,11 +588,11 @@ export class GameUI {
     const materialCards = ingredients.map(item => {
       const count = inventory[`ingredient:${item.id}`] || 0;
       if (!count) return "";
-      const knownCount = state.level >= 5 ? item.traits.length : Math.min(item.traits.length, 1 + item.traits.filter(trait => state.knownTraits.includes(trait)).length);
-      const visible = item.traits.slice(0, knownCount).map(trait => traits[trait] || trait).join(" · ");
+      const known=knownTraits(state,item),knownCount=known.length;
+      const visible=known.map(k=>names[k]?.[he?0:1]||traits[k]||k).join(" · ");
       return `<button class="alchemy-material ${selected.has(item.id) ? "selected" : ""}" data-action="alchemy-select" data-value="${item.id}" aria-pressed="${selected.has(item.id)}"><strong>✦ ${safe(this.localized(item.name))} ×${count}</strong><small>${safe(visible)}${knownCount < item.traits.length ? " · ?" : ""}</small></button>`;
     }).join("") || `<p class="empty-note">${he ? "אספו מרכיבים מנצנצים ברחבי האזורים." : "Gather magical ingredients across the regions."}</p>`;
-    const discovered = state.recipes.map(id => potions.find(item => item.id === id)).filter(Boolean).map(potion => {
+    const discovered = [...new Set([...state.recipes,...potions.filter(p=>inventory["potion:"+p.id]>0).map(p=>p.id)])].map(id => potions.find(item => item.id === id)).filter(Boolean).map(potion => {
       const count = inventory[`potion:${potion.id}`] || 0;
       const active = state.activeEffects.find(item => item.effect === potion.effect);
       return `<article class="shop-row"><span class="shop-icon">⚗</span><span><strong>${safe(this.localized(potion.name))} ×${count}</strong><small>${safe(this.localizedEffect(potion.effect))} · ${potion.duration ? `${Math.round(potion.duration)}s` : he ? "מיידי" : "Instant"}${active ? ` · ${Math.ceil(active.remaining)}s` : ""}</small></span><button data-action="use-alchemy" data-value="${potion.id}" ${count ? "" : "disabled"}>${he ? "שימוש" : "Use"}</button></article>`;
@@ -599,7 +601,7 @@ export class GameUI {
     const book = `${discovered}${unstable ? `<article class="shop-row"><span class="shop-icon">⚗</span><span><strong>${he ? "תערובת לא יציבה" : "Unstable mixture"} ×${unstable}</strong><small>${he ? "תוצר ניסוי חלש" : "Weak experiment result"}</small></span></article>` : ""}`;
     const effects = state.activeEffects.map(entry => `${safe(this.localizedEffect(entry.effect))} · ${Math.ceil(entry.remaining)}s`).join(" · ") || (he ? "אין השפעות פעילות" : "No active effects");
     const brew = station ? (he ? "לערבב ולגלות" : "Mix & discover") : (he ? "נדרשת תחנת אלכימיה" : "Alchemy station required");
-    return `${this.panelHeader(he ? "ספר האלכימיה" : "Alchemy Codex", `${he ? "רמה" : "Level"} ${state.level} · ${state.xp}/${game.alchemyLevelNeed()} XP · ${state.recipes.length}/20 ${he ? "מתכונים" : "recipes"}`)}<section class="skill-section"><h3>${he ? "ניסויים · בחרי 2–5 מרכיבים" : "Experiments · choose 2–5 ingredients"}</h3><p>${he ? "התכונות נחשפות בניסויים. כל מתכון שנמצא נשמר בספר." : "Traits emerge through experiments. Discovered recipes are saved to this book."}</p><div class="alchemy-materials">${materialCards}</div><div class="inventory-actions"><button class="compact-button" data-action="brew" ${station && selected.size >= 2 && selected.size <= 5 ? "" : "disabled"}>⚗ ${brew} · ${selected.size}/5</button><span class="alchemy-active">${effects}</span></div></section><section class="skill-section"><h3>${he ? "מתכונים שהתגלו" : "Discovered recipes"}</h3><div class="shop-list">${book || `<div class="empty-note">${he ? "עדיין לא התגלה מתכון. נסו לשלב תכונות דומות." : "No recipes discovered yet. Try combining related traits."}</div>`}</div></section>`;
+    return `${this.panelHeader(he ? "ספר האלכימיה" : "Alchemy Codex", `${he ? "רמה" : "Level"} ${state.level} · ${state.xp}/${game.alchemyLevelNeed()} XP · ${state.recipes.length}/20 ${he ? "מתכונים" : "recipes"}`)}<button class="compact-button" data-action="work" data-op="go" data-value="lab">⚗ ${he?"מחקר, תוצרים ויומן":"Research, batches & log"} · ${selected.size}/5</button><section class="skill-section"><h3>${he ? "ניסויים · בחרי 2–5 מרכיבים" : "Experiments · choose 2–5 ingredients"}</h3><p>${he ? "התכונות נחשפות בניסויים. כל מתכון שנמצא נשמר בספר." : "Traits emerge through experiments. Discovered recipes are saved to this book."}</p><div class="alchemy-materials">${materialCards}</div><div class="inventory-actions"><button class="compact-button" data-action="brew" ${station && selected.size >= 2 && selected.size <= 5 ? "" : "disabled"}>⚗ ${brew} · ${selected.size}/5</button><span class="alchemy-active">${effects}</span></div></section><section class="skill-section"><h3>${he ? "מתכונים שהתגלו" : "Discovered recipes"}</h3><div class="shop-list">${book || `<div class="empty-note">${he ? "עדיין לא התגלה מתכון. נסו לשלב תכונות דומות." : "No recipes discovered yet. Try combining related traits."}</div>`}</div></section>`;
   }
 
   localizedEffect(effect) {

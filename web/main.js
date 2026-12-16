@@ -45,7 +45,7 @@ function normaliseSave(input, slot) {
   const alchemy = { ...base.alchemy, ...(input.alchemy || {}) };
   alchemy.level = Number.isFinite(alchemy.level) ? Math.max(1, Math.min(10, Math.floor(alchemy.level))) : 1;
   alchemy.xp = Number.isFinite(alchemy.xp) ? Math.max(0, alchemy.xp) : 0;
-  alchemy.stationTier = Number.isFinite(alchemy.stationTier) ? Math.max(0, Math.min(2, Math.floor(alchemy.stationTier))) : 0;
+  alchemy.stationTier = Number.isFinite(alchemy.stationTier) ? Math.max(0, Math.min(3, Math.floor(alchemy.stationTier))) : 0;
   alchemy.recipes = Array.isArray(alchemy.recipes) ? [...new Set(alchemy.recipes.filter(id => typeof id === "string"))] : [];
   alchemy.knownTraits = Array.isArray(alchemy.knownTraits) ? [...new Set(alchemy.knownTraits.filter(id => typeof id === "string"))] : [];
   alchemy.activeEffects = Array.isArray(alchemy.activeEffects) ? alchemy.activeEffects.filter(effect => effect && typeof effect.effect === "string" && Number.isFinite(effect.remaining) && Number.isFinite(effect.power) && effect.remaining > 0) : [];
@@ -158,7 +158,7 @@ export async function init() {
     game?.stopAudio();
     down.clear(); rightHeld = false; jumpPressed = false; dodgePressed = false; mousePoint = null;
     phoneControls?.reset(); touchAimUntil = 0; aimPointer = null;
-    game = new RPGGame(renderer, save, emit); ui.save = save; sharedSettings = { ...sharedSettings, ...save.settings };
+    ui.alchemySelection=[]; game = new RPGGame(renderer, save, emit); ui.save = save; sharedSettings = { ...sharedSettings, ...save.settings };
     game.touchMode = phoneMode;
     game.zoom = phoneMode ? 1.28 : 1;
     safeStorage.write(SETTINGS_KEY, sharedSettings); ui.showGame(); game.startMusic(); game.emitHud(); game.refreshInteraction(); game.autosave();

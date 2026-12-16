@@ -1,10 +1,11 @@
+import {labDefaults,labAction,labView} from "./lab.js";
 import {pay,names,fmt} from "./attributes.js";
 import {metals,kinds,qualities,branches,smith,findItem,signature,totals,preview,train,forge,changeGear,refineCost,repairCost,score,forgeLevel} from "./forge.js";
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const tiers=["רגיל|Common","לא נפוץ|Uncommon","נדיר|Rare","אפי|Epic","אגדי|Legendary","מיתי|Mythic"].map(s=>s.split("|"));
 export function context(g){
  const l=g.lang()==="he"?0:1,t=(he,en)=>l?en:he,s=g.save,w=s.workshop;
- const d=g.draft??={kind:0,parts:[0,1,3,2],q:2,name:""};
+ const d=g.draft??={...labDefaults,kind:0,parts:[0,1,3,2],q:2,name:""};
  const btn=(a,label,v="",ok=true)=>`<button class="compact-button" data-action="work" data-op="${a}" data-value="${esc(v)}" ${ok?"":"disabled"}>${esc(label)}</button>`;
  const select=(key,title,rows,current)=>`<label>${esc(title)}<select data-field="${key}">${rows.map(([v,label])=>`<option value="${esc(v)}" ${String(current)===String(v)?"selected":""}>${esc(label)}</option>`).join("")}</select></label>`;
  const input=(key,title,value)=>`<label>${title}<input maxlength="30" data-text="${key}" value="${esc(value)}"></label>`;
@@ -80,13 +81,13 @@ function gearView(c){
 }
 export function workshop(ui,g,tab="forge"){
  const c=context(g),{t,btn,s}=c;
- const tabs={forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
- return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
+ const tabs={lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
+ return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
 }
 export function workAction(ui,op,v){
  const g=ui.cb.game,c=context(g),{d,s,w,t}=c;
  let tab=ui.currentPanel?.tab||"forge",ok=true;
- if(op==="go"){g.trial=null;tab=v;}
+ if(op==="go"){g.trial=null;tab=v;if(v==="lab"){d.ids=[...ui.alchemySelection];d.control=.5;}}
  else if(op==="trial")startTrial(g,v);
  else if(op==="cancel")g.trial=null;
  else if(op==="energy"&&g.trial)g.trial.energy=Math.min(100,Math.max(0,g.trial.energy+Number(v)));
@@ -94,7 +95,11 @@ export function workAction(ui,op,v){
    const pos=1-Math.abs(((performance.now()-g.trial.start)%2200)/1100-1);
    g.trial.hits.push(pos);g.trial.energy+=pos<.5?-10:10;g.sound(250+pos*380);
  }else if(op==="finish"&&g.trial?.hits.length===3){
-   const a=g.trial;d.q=d.earned=Math.min(4,Math.floor(score(a.hits,a.energy)*5));g.trial=null;
+   const a=g.trial;if(a.mode==="lab")d.control=score(a.hits,a.energy,s.alchemy.stationTier*.035);else d.q=d.earned=Math.min(4,Math.floor(score(a.hits,a.energy)*5));g.trial=null;
+ }else if(tab==="lab"){
+   ok=labAction(c,op,v);
+   if(op==="repeat")ui.alchemySelection=[...d.ids];
+   if(ok&&op==="batch")d.control=.5;
  }else if(op==="train")ok=train(w,+v);
  else if(op==="stock"){
    const m=metals[v];ok=smith(g)&&m?.zone<=g.maxZone&&pay(s,m.price);
@@ -121,7 +126,7 @@ export function bindWork(ui){
  ui.root.addEventListener("change",e=>{
   const key=e.target.dataset.field;if(!key)return;
   const d=context(ui.cb.game).d;
-  if(key.startsWith("part"))d.parts[+key.at(-1)]=+e.target.value;else d[key]=+e.target.value;
+  if(key.startsWith("part"))d.parts[+key.at(-1)]=+e.target.value;else d[key]=["ingredient","effect"].includes(key)?e.target.value:+e.target.value;
   if(key!=="q")d.earned=null;
   const panel=document.querySelector("#overlay-content"),top=panel.scrollTop;
   ui.openPanel("work",{tab:ui.currentPanel.tab});panel.scrollTop=top;

@@ -140,3 +140,20 @@ def test_workshop(server_url, page):
     page.locator('[data-op="wear"]').click()
     expect(page.locator(".work h3").first).to_contain_text("Silver echo")
     assert page.evaluate("__GAME.current.save.workshop.equipped.weapon") == 1
+
+def test_lab(server_url, page):
+    _new_mage(server_url, page)
+    page.evaluate("""() => {
+      const g=__GAME.current; Object.assign(g.player,{x:19,z:2});
+      for(const id of ['moonleaf','dewcap'])g.addItem('ingredient:'+id);
+    }""")
+    page.keyboard.press("i")
+    page.locator('[data-action="open-alchemy"]').click()
+    page.locator('[data-value="moonleaf"]').click()
+    page.locator('[data-value="dewcap"]').click()
+    page.locator('[data-value="lab"]').click()
+    page.locator('[data-text="label"]').fill("First rain")
+    page.locator('[data-op="batch"]').click()
+    expect(page.locator(".work")).to_contain_text("First rain")
+    page.locator('[data-op="drink"]').click()
+    assert page.evaluate("__GAME.current.save.workshop.batches.length") == 0

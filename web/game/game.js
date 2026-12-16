@@ -3,7 +3,7 @@ import { migrate, equipment, strongest, protection } from "./attributes.js";
 import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261214-economy-alchemy";
 import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261214-economy-alchemy";
 import { GameAudio } from "./audio.js";
-import { ingredients, matchPotion, potions } from "./alchemy.js?v=20261214-economy-alchemy";
+import { ingredients, matchPotion, potions } from "./alchemy.js?v=20261216-workshop";
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -151,7 +151,7 @@ export class RPGGame {
       const kind = i % 4 === 0 ? "herb" : i % 4 === 1 ? "mote" : i % 4 === 2 ? "shard" : "ore";
       return { id: `${this.zoneIndex}-${kind}-${i}`, kind, x, z, bob: i * 1.6, collected: this.save.inventory[`found:${this.zoneIndex}-${kind}-${i}`] === 1 };
     }).filter((item) => !item.collected);
-    const ingredientSpots = [[-26, -8], [26, -7], [-28, 20], [27, 28], [-18, 34]];
+    const ingredientSpots = [[-26, -8], [26, -7], [-28, 20], [27, 28], [-18, 34], [7, 12], [-8, 17], [12, -24], [-12, -21], [7, 32]];
     for (const ingredient of ingredients.filter(item => item.zone === this.zoneIndex)) {
       const index = ingredients.filter(item => item.zone === this.zoneIndex).indexOf(ingredient);
       const id = `ingredient-${ingredient.id}`;
@@ -409,7 +409,8 @@ export class RPGGame {
     dt = Math.min(dt, 0.05); this.elapsed += dt; this.time = (this.time + dt / 240) % 1;
     const alchemy = this.save.alchemy;
     alchemy.activeEffects = (alchemy.activeEffects || []).filter(effect => effect.remaining > 0);
-    for (const effect of alchemy.activeEffects) { effect.remaining = Math.max(0, effect.remaining - dt); if (effect.effect === "regen") this.save.hp = Math.min(this.maxHp(), this.save.hp + effect.power * dt); }
+    for (const effect of alchemy.activeEffects) { effect.remaining = Math.max(0, effect.remaining - dt);  }
+    if(alchemy.activeEffects.length)this.save.hp=Math.min(this.maxHp(),this.save.hp+this.alchemyPower("regen")*dt);
     this.weatherTimer -= dt;
     if (this.weatherTimer <= 0) { this.weather = ["clear", "clear", "mist", "drizzle"][Math.abs(Math.floor(this.elapsed + (this.save.seed || 1))) % 4]; this.weatherTimer = 35 + (this.save.seed % 19); this.emit({ type: "weather", weather: this.weather }); }
     this.cooldowns = this.currentSkills().map(id => this.remainingCooldown(id));
@@ -1548,7 +1549,7 @@ export class RPGGame {
     if (newDiscovery) state.recipes.push(recipe.id);
     const quality = Math.min(1.6, 1 + Math.max(0, state.level - 1) * .035 + state.stationTier * .08 + Math.max(0, found.reduce((sum, item) => sum + item.rarity, 0) - found.length) * .06);
     this.save.inventory[`quality:potion:${recipe.id}`] = Math.max(this.save.inventory[`quality:potion:${recipe.id}`] || 1, quality);
-    if (state.level >= 4 && Math.random() < .18 + (state.level - 4) * .025 + state.stationTier * .1) this.addItem(`ingredient:${found[0].id}`, 1);
+    if (state.level >= 4 && state.xp % 5 === 0) this.addItem(`ingredient:${[...found].sort((a,b)=>a.value-b.value)[0].id}`, 1);
     this.gainAlchemyXp(24 + (newDiscovery ? 26 : 0));
     this.progressSide("brew", recipe.id);
     this.toast(this.lang() === "he" ? `${newDiscovery ? "מתכון חדש התגלה" : "השיקוי הוכן"} · ${recipe.name.he} · איכות ${Math.round(quality * 100)}%` : `${newDiscovery ? "New recipe discovered" : "Potion brewed"} · ${recipe.name.en} · ${Math.round(quality * 100)}%`, "reward");
@@ -1561,15 +1562,23 @@ export class RPGGame {
     const qualityKey = `quality:potion:${id}`, quality = this.save.inventory[qualityKey] || 1;
     const scale = quality * (1 + Math.min(.5, (this.save.alchemy.level - 1) * .025));
     const power = recipe.power * scale;
-    if (recipe.effect === "heal") this.save.hp = Math.min(this.maxHp(), this.save.hp + power);
-    else if (recipe.effect === "mana") this.save.mp = Math.min(this.maxMp(), this.save.mp + power);
-    else if (recipe.effect === "stamina") this.save.stamina = Math.min(100, this.save.stamina + power);
-    else if (recipe.effect === "cleanse") { this.player.snaredUntil = 0; this.save.stats.cursed = false; this.save.stats.poisoned = false; }
-    else if (recipe.effect === "cooldown") for (const [skillId, readyAt] of this.skillReadyAt) this.skillReadyAt.set(skillId, Math.max(this.elapsed, readyAt - (skills[skillId]?.cooldown || 0) * power));
-    else this.save.alchemy.activeEffects = [...this.save.alchemy.activeEffects.filter(entry => entry.effect !== recipe.effect), { effect: recipe.effect, power, remaining: recipe.duration * quality }];
+    this.applyElixir({effect:recipe.effect,power,duration:recipe.duration*quality},id);
     if ((this.save.inventory[key] || 0) <= 0) delete this.save.inventory[qualityKey];
     this.emitFloat(recipe.effect === "heal" ? `+${Math.round(power)}` : "✦", recipe.effect === "heal" ? "heal" : "reward");
     this.toast(this.lang() === "he" ? `השתמשת ב${recipe.name.he}` : `Used ${recipe.name.en}`, "reward"); this.emitHud(); this.autosave(); return true;
+  }
+  applyElixir({effect,power,duration},source) {
+    if(effect==="heal")this.healPlayer(power);
+    else if(effect==="mana")this.save.mp=Math.min(this.maxMp(),this.save.mp+power);
+    else if(effect==="stamina")this.save.stamina=Math.min(100,this.save.stamina+power);
+    else if(effect==="cleanse"){this.player.snaredUntil=0;this.save.stats.cursed=false;this.save.stats.poisoned=false;}
+    else if(effect==="cooldown"){
+      for(const [id,time] of this.skillReadyAt)this.skillReadyAt.set(id,Math.max(this.elapsed,time-(skills[id]?.cooldown||0)*power));
+    }else{
+      const a=this.save.alchemy;
+      a.activeEffects=a.activeEffects.filter(x=>x.effect!==effect||x.power>power||x.remaining>duration);
+      a.activeEffects.push({effect,power,remaining:duration,source});
+    }
   }
   buyAlchemyGood(itemId, npcId) {
     const stock = ({ apothecary: { moonleaf: 4, dewcap: 3, sunpetal: 2, "healing-draught": 3 }, trader: { glimmerdust: 3, briarberry: 2, "mana-tide": 2 }, blacksmith: { stonehusk: 3, "bastion-brew": 1 }, "alchemist": { echopearl: 2, shardbloom: 2, "arcane-oil": 1, "recipe-scroll": 1, "alembic-upgrade": 1 } })[npcId] || {};
@@ -1781,7 +1790,7 @@ export class RPGGame {
         drawables.push({ ...item, position: [x, y, z + offset] });
       }
     }
-    this.renderer.render({ camera, zone: scene, terrainBands, drawables, sprites: [...markers, ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
+    this.renderer.render({ camera, zone: scene, terrainBands, drawables, sprites: [...markers, ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.alchemyPower("vision") ? .5 : this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
   }
 
   minimap(ctx, width, height, objective = null) {
