@@ -33,7 +33,7 @@ export function pathAction(g,op,v){
    (w.sets||=[])[v]={equipped:{...w.equipped},bar:[...s.skillLoadout]};
  }else if(op==="loadSet"){
    const set=w.sets?.[v];if(!set)return false;
-   w.equipped=Object.fromEntries(Object.entries(set.equipped).filter(([slot,id])=>w.items.some(x=>x.slot===slot&&x.id===id&&x.life)));
+   w.equipped=Object.fromEntries(Object.entries(set.equipped).filter(([slot,id])=>w.items.some(x=>x.slot===slot&&x.id===id&&!x.stored&&x.life)));
    s.skillLoadout=Array.from({length:s.skillSlots},(_,i)=>{
      const id=set.bar[i];return g.custom[id]||s.learnedSkills.includes(id)||skillsByJob[s.job].includes(id)?id:null;
    });
@@ -76,7 +76,7 @@ export function turnIn(g,index){
  const order=orders[index],s=g.save,w=s.workshop;
  if(!order||w.orders?.[index]||!g.npcs.some(x=>x.id===order[0]&&g.near(x,g.player,4.5)))return false;
  if(index===0){
-   const i=w.items.find(i=>i.slot==="shield"&&w.equipped.shield!==i.id&&i.sources.reduce((n,x)=>n+(x.stats.defense||0),0)>=.05);
+   const i=w.items.find(i=>i.slot==="shield"&&!i.stored&&w.equipped.shield!==i.id&&i.sources.reduce((n,x)=>n+(x.stats.defense||0),0)>=.05);
    if(!i)return false;w.items.splice(w.items.indexOf(i),1);
  }else if(index===3){
    if(!pay(s,0,Array(3).fill(metals[1].key)))return false;

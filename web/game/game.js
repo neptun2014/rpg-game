@@ -1,3 +1,4 @@
+import {atHome} from "./home.js";
 import {sky,updateSky} from "./sky.js";
 import {reaction,caravan} from "./paths.js";
 import {track} from "./guilds.js";
@@ -937,6 +938,7 @@ export class RPGGame {
     if (entry.type === "npc") return entry.value.name[lang];
     if (entry.type === "chest") return lang === "he" ? "תיבת אוצר" : "Treasure cache";
     if(entry.value.kind==="resource")return lang==="he"?"איסוף משאבים":"Gather resources";
+    if(entry.value.kind==="home")return lang==="he"?"בית הגפן":"Vine cottage";
     if(entry.value.kind==="guild")return entry.value.name[lang==="he"?0:1];
     if(entry.value.kind==="enchant")return lang==="he"?"כישוף ציוד":"Enchant gear";
     if (entry.value.kind === "waterwheel") return lang === "he" ? "לכוון את חוגות גלגל המים" : "Adjust the waterwheel dials";
@@ -1037,6 +1039,7 @@ export class RPGGame {
 
   activate(item) {
     if(item.kind==="resource")return gather(this,item);
+    if(item.kind==="home"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"home"});return;}
     if(item.kind==="guild"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"guilds"});return;}
     if(item.kind==="enchant"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"runes"});return;}
     if (item.kind === "alchemy-lab") { this.emit({ type: "panel", panel: "alchemy", station: item.id }); return; }
@@ -1558,7 +1561,7 @@ export class RPGGame {
   baseHit() { return Math.round((24+this.save.level*1.35+(this.legacy("weapon")?12:0)+this.bonus("damage"))*this.job.stats.damage*(1+this.perkBonus("mastery"))); }
   criticalChance() { return Math.min(.85,.11+(this.job.id==="shadow"?.12:0)+this.perkBonus("shadow-edge")+this.bonus("crit")); }
   manaFlow() { return 2.5+this.perkBonus("mage-flow")+this.bonus("flow")+(this.player.manaFlowUntil>this.elapsed?6:0); }
-  nearAlchemyStation() { return this.interactables.some(item => item.kind === "alchemy-lab" && distance(item, this.player) < 4.4); }
+  nearAlchemyStation() { return atHome(this)&&this.save.workshop.home?.rooms.includes(2)||this.interactables.some(item => item.kind === "alchemy-lab" && distance(item, this.player) < 4.4); }
   alchemyLevelNeed(level = this.save.alchemy.level) { return 45 + level * 38; }
   gainAlchemyXp(amount) {
     const state = this.save.alchemy; state.xp += amount;

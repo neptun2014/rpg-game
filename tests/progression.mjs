@@ -141,3 +141,15 @@ test("weather, waiting and garden restoration persist",()=>{
  const copy=new RPGGame(g.renderer,structuredClone(g.save));
  assert.deepEqual(sky(copy),sky(g));assert.ok(copy.npcs.some(n=>n.id==="gardener"));
 });
+
+import {homeAction} from "../web/game/home.js";
+test("home storage and harvest cannot be duplicated",()=>{
+ const g=hero(),s=g.save;s.gold=1000;
+ Object.assign(g.player,{x:-17,z:-4});
+ const act=(op,v)=>homeAction(g,{seed:0},op,v);
+ assert.ok(act("house"));assert.ok(!act("house"));assert.ok(act("room",0));assert.ok(act("room",2));
+ assert.ok(g.nearAlchemyStation());g.addItem("ingredient:moonleaf");
+ assert.ok(act("deposit","ingredient:moonleaf"));assert.ok(act("withdraw","ingredient:moonleaf"));assert.ok(!act("withdraw","ingredient:moonleaf"));
+ assert.ok(act("plant",0));assert.ok(!act("reap",0));s.workshop.clock+=100;
+ assert.ok(act("reap",0));assert.ok(!act("reap",0));assert.equal(s.inventory["ingredient:moonleaf"],2);
+});

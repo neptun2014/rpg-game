@@ -512,6 +512,8 @@ export function createRenderer(canvas, quality = "high") {
       ctx.shadowColor = color; ctx.shadowBlur = .8; ellipse(0, .13, .72 * pulse, .23, rgba(color, .22), rgba(color, .55), .05);
       polygon([[0, -.8], [.38, -.03], [.13, .58], [-.34, .18]], "#8ce1de", "#defcf0", .055);
       polygon([[0, -.8], [.38, -.03], [0, .08]], "#e7fff3", rgba("#ffffff", .6), .035);
+    } else if(kind==="home"){
+      polygon([[-.6,.4],[-.6,-.44],[0,-1],[.6,-.44],[.6,.4]],"#705141",color,.07);ellipse(0,-.16,.18,.26,color);
     } else if(kind==="guild"){
       ellipse(0,.44,.75,.22,"#18262288");
       polygon([[-.09,.46],[-.09,-1.52],[.09,-1.52],[.09,.46]],"#876448","#ffda82",.04);

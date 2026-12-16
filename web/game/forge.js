@@ -24,7 +24,7 @@ export const kinds=[
 export const qualities=["פגומה|Flawed","בסיסית|Basic","טובה|Fine","מעולה|Excellent","יצירת מופת|Masterwork"].map(s=>s.split("|"));
 export const branches=["נשקים|Weapons","מיגון|Armor","ציוד קסום|Mystic","חומרים נדירים|Rare materials","שדרוגים|Refining"].map(s=>s.split("|"));
 export const forgeLevel=w=>Math.min(20,1+Math.floor(Math.sqrt(w.xp/25)));
-export const smith=g=>g.npcs.some(n=>n.id==="blacksmith"&&g.near(n,g.player,4.5));
+export const smith=g=>g.zoneIndex===0&&g.near(g.player,{x:-17,z:-4},4.4)&&g.save.workshop.home?.rooms.includes(1)||g.npcs.some(n=>n.id==="blacksmith"&&g.near(n,g.player,4.5));
 export const findItem=(w,id)=>w.items.find(i=>i.id===Number(id));
 export const signature=d=>[d.kind,...d.parts].join("-");
 export const totals=i=>{
@@ -73,7 +73,7 @@ export const refineCost=(w,i)=>Math.round((24+i.rank*22)*(1-.1*(w.training[4]||0
 export const repairCost=i=>Math.ceil((1-i.life/i.max)*i.cost);
 export function changeGear(g,action,id,d) {
  const s=g.save,w=s.workshop,i=findItem(w,id);
- if(!i||g.defeated)return false;
+ if(!i||i.stored||g.defeated)return false;
  const equipped=w.equipped[i.slot]===i.id;
  if(action==="wear"){
    if(equipped)delete w.equipped[i.slot];else if(i.life)w.equipped[i.slot]=i.id;else return false;

@@ -1,3 +1,4 @@
+import {homeView,homeAction} from "./home.js";
 import {skyAction,skyView} from "./sky.js";
 import {guildAction,guildView} from "./guilds.js";
 import {pathAction,pathView} from "./paths.js";
@@ -73,7 +74,7 @@ function forgeView(c){
 function gearView(c){
  const {g,w,t,l,btn,stats,delta}=c;
  return `<p>${t("לבישה מחליפה ציוד באותו מקום. לנשק ולשריון יש בלאי בפגיעה. לתיקון ושיפור גשו לנפח.","Equipping replaces the same slot. Weapons and armor wear on hits. Visit the smith for repairs and upgrades.")}</p><div class="work-grid">`+
- w.items.map(i=>{
+ w.items.filter(i=>!i.stored).map(i=>{
   const worn=w.equipped[i.slot]===i.id,up=preview(g,i,i.quality,{...i,rank:i.rank+1}),at=smith(g);
   const current=findItem(w,w.equipped[i.slot]);
   return `<article><h3>${worn?"✓ ":""}${esc(i.name)} +${i.rank}</h3>${kinds[i.kind][l]} · ${tiers[i.rarity][l]} · ${qualities[i.quality][l]} · ${i.life}/${i.max} · ◆ ${i.sources.reduce((n,x)=>n+(x.load||0),0)}/${i.capacity}
@@ -88,8 +89,8 @@ function gearView(c){
 }
 export function workshop(ui,g,tab="forge"){
  const c=context(g),{t,btn,s}=c;
- const tabs={sky:t("עולם","World"),guilds:t("גילדות","Guilds"),paths:t("התמחות","Paths"),spells:t("לחשים","Spells"),gather:t("איסוף","Gather"),runes:t("כישוף","Enchant"),sheet:t("תכונות","Stats"),lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
- return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="sky"?skyView(c):tab==="guilds"?guildView(c):tab==="paths"?pathView(c):tab==="spells"?spellView(c):tab==="gather"?gathering(c):tab==="runes"?runeView(c):tab==="sheet"?sheet(c,ui):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
+ const tabs={home:t("בית","Home"),sky:t("עולם","World"),guilds:t("גילדות","Guilds"),paths:t("התמחות","Paths"),spells:t("לחשים","Spells"),gather:t("איסוף","Gather"),runes:t("כישוף","Enchant"),sheet:t("תכונות","Stats"),lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
+ return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="home"?homeView(c):tab==="sky"?skyView(c):tab==="guilds"?guildView(c):tab==="paths"?pathView(c):tab==="spells"?spellView(c):tab==="gather"?gathering(c):tab==="runes"?runeView(c):tab==="sheet"?sheet(c,ui):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
 }
 export function workAction(ui,op,v){
  const g=ui.cb.game,c=context(g),{d,s,w,t}=c;
@@ -103,7 +104,8 @@ export function workAction(ui,op,v){
    g.trial.hits.push(pos);g.trial.energy+=pos<.5?-10:10;g.sound(250+pos*380);
  }else if(op==="finish"&&g.trial?.hits.length===3){
    const a=g.trial;if(a.mode==="lab")d.control=score(a.hits,a.energy,s.alchemy.stationTier*.035);else d.q=d.earned=Math.min(4,Math.floor(score(a.hits,a.energy)*5));g.trial=null;
- }else if(tab==="sky")ok=skyAction(g,op);
+ }else if(tab==="home")ok=homeAction(g,d,op,v);
+ else if(tab==="sky")ok=skyAction(g,op);
  else if(tab==="guilds")ok=guildAction(g,v);
  else if(tab==="paths")ok=pathAction(g,op,v);
  else if(tab==="spells")ok=spellAction(g,d,op,v);

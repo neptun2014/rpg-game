@@ -507,6 +507,7 @@ export class GameUI {
     const bands = zones.map((zone, index) => `<g><rect x="9" y="${index * bandHeight}" width="82" height="${bandHeight}" fill="${zone.ground[0]}" opacity="${index > game.maxZone ? .32 : .8}"/><text x="67" y="${yAt(index) + 1.4}" text-anchor="middle" fill="#f7ecce" font-size="3.4">${safe(this.localized(zone.name))}</text></g>`).join("");
     const goal = objective ? `<circle cx="${32 + objective.x * .35}" cy="${yAt(current, objective.z)}" r="2.15" fill="#ffce6a"/>` : "";
     const landmarks = [
+      {type:"home",zone:0,x:-17,z:-4,name:this.lang==="he"?"בית הגפן":"Vine cottage"},
       ...guilds.map(p=>({...p,type:"guild",name:p.name[this.lang==="he"?0:1]})),
       ...altars.map(p=>({...p,type:"enchant",name:this.lang==="he"?"כישוף":"Enchant"})),
       ...deposits.filter(p=>game.save.workshop.notes[p.id]!=null).map(p=>({...p,type:"resource",name:this.lang==="he"?"איסוף":"Gather"})),
@@ -517,7 +518,7 @@ export class GameUI {
       { type: "alchemy", zone: 2, x: 25, z: 12, name: this.lang === "he" ? "תחנת אלכימיה במערה" : "Delve alchemy station" },
       { type: "alchemy", zone: 5, x: -20, z: 17, name: this.lang === "he" ? "תחנת אלכימיה במקדש" : "Temple alchemy station" },
     ].map(item => {
-      const [color,glyph]={guild:["#ffd6a4","⚑"],market:["#f1cf77","◈"],alchemy:["#8de4cb","⚗"],enchant:["#dca3ff","✧"],resource:["#b4ed82","⬡"]}[item.type];
+      const [color,glyph]={home:["#fff2c4","⌂"],guild:["#ffd6a4","⚑"],market:["#f1cf77","◈"],alchemy:["#8de4cb","⚗"],enchant:["#dca3ff","✧"],resource:["#b4ed82","⬡"]}[item.type];
       return `<g class="map-landmark" opacity="${item.zone > game.maxZone ? .4 : 1}"><title>${safe(item.name)}</title><circle cx="${32 + item.x * .35}" cy="${yAt(item.zone, item.z)}" r="2.2" fill="#182522" stroke="${color}" stroke-width=".55"/><text x="${32 + item.x * .35}" y="${yAt(item.zone, item.z) + 1.15}" text-anchor="middle" fill="${color}" font-size="3.1">${glyph}</text></g>`;
     }).join("");
     const hint = this.lang === "he" ? "השביל מחבר בין האזורים. למעלה צפון ולמטה דרום." : "Follow the road between regions. North is up. South is down.";

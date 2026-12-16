@@ -1,3 +1,4 @@
+import {homestead} from "./home.js";
 import {deposits} from "./resources.js";
 import {guilds} from "./guilds.js";
 import {altars} from "./runes.js";
@@ -152,6 +153,7 @@ export function createWorld(renderer, zoneIndex, campaignId = "realm") {
   }[zoneIndex] || {};
   const interactables = altars.filter(x=>x.zone===zoneIndex).map(x=>({...x,id:"enchant-"+zoneIndex,kind:"enchant",color:"#dbadff"}));
   interactables.push(...deposits.filter(x=>x.zone===zoneIndex));
+  if(!zoneIndex)interactables.push(homestead);
   interactables.push(...guilds.filter(x=>x.zone===zoneIndex));
   if (zoneIndex === 0) interactables.push({ ...waterwheel, id: "waterwheel", kind: "waterwheel", color: "#abdbc7" });
   if ([0, 2, 5].includes(zoneIndex)) {

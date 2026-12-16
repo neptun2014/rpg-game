@@ -93,7 +93,7 @@ export function blend(a,ids,mode=0,product=0,control=.5){
  const stability=Math.min(1,Math.max(.15,.35+control*.45+a.stationTier*.06+(raw.includes("stability")?.14:0)-(clash?.2:0)));
  const quality=Math.min(1.65,.55+stability*.55+(a.level-1)*.035+list.reduce((n,x)=>n+x.rarity-1,0)*.025+(a.school===4&&product?.12:0));
  const count=mode===3&&a.stationTier>=1?2:1;
- const boost=(mode===0?1.18:1)*(raw.includes("amplify")?1.12:1)*(traits.length>new Set(traits).size?1.08:1)/(count===2?1.45:1);
+ const boost=(list.some(m=>a.variants?.[m.id])?1.05:1)*(mode===0?1.18:1)*(raw.includes("amplify")?1.12:1)*(traits.length>new Set(traits).size?1.08:1)/(count===2?1.45:1);
  const length=(mode===1?1.45:1)*(raw.includes("duration")?1.2:1);
  const chosen=product===9?[potions[13]]:main?[main,...matches.slice(0,mode===2&&stability>=.55?1+Number(a.stationTier>=2):0)]:[];
  const effects=chosen.map((p,i)=>{

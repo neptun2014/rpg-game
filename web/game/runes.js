@@ -3,7 +3,7 @@ import {products} from "./alchemy.js?v=20261216-workshop";
 import {names,pay} from "./attributes.js";
 export const altars=[{zone:0,x:19,z:-5},{zone:2,x:23,z:4},{zone:5,x:-11,z:15}];
 export const sigils={spell:.065,flow:1.25,speed:.055,resist:.08,guard:1.5,recovery:.09,slow:.1,crit:.035,pulse:9};
-const nearby=g=>altars.some(p=>p.zone===g.zoneIndex&&g.near(g.player,p,4.4));
+const nearby=g=>g.zoneIndex===0&&g.near(g.player,{x:-17,z:-4},4.4)&&g.save.workshop.home?.rooms.includes(3)||altars.some(p=>p.zone===g.zoneIndex&&g.near(g.player,p,4.4));
 export function inscription(g,item,rune,remove){
  if(!item||!Object.hasOwn(sigils,rune))return null;
  const old=item.sources.find(x=>x.rune===rune),rank=(old?.rank||0)+1;
