@@ -1,3 +1,4 @@
+import {record} from "./archive.js";
 import {vaultOpen,clearVault} from "./vaults.js";
 import {milestone,recruit,updateFriends} from "./friends.js";
 import {atHome} from "./home.js";
@@ -432,6 +433,7 @@ export class RPGGame {
     alchemy.activeEffects = (alchemy.activeEffects || []).filter(effect => effect.remaining > 0);
     for (const effect of alchemy.activeEffects) { effect.remaining = Math.max(0, effect.remaining - dt);  }
     if(alchemy.activeEffects.length)this.save.hp=Math.min(this.maxHp(),this.save.hp+this.alchemyPower("regen")*dt);
+    if(Math.floor(this.elapsed)!==Math.floor(this.elapsed-dt))record(this);
     if(this.marketDay!==Math.floor(this.save.workshop.clock/120))this.refreshTraders();
     updateSky(this);
     this.cooldowns = this.currentSkills().map(id => this.remainingCooldown(id));
@@ -1666,7 +1668,7 @@ export class RPGGame {
     this.emitHud();
   }
 
-  autosave() { this.save.savedAt = Date.now(); this.emit({ type: "save", save: this.save }); }
+  autosave() { record(this); this.save.savedAt = Date.now(); this.emit({ type: "save", save: this.save }); }
 
   getDrawables() {
     const out = [...this.world.drawables], m = this.renderer.meshes, p = this.player, t = this.elapsed;

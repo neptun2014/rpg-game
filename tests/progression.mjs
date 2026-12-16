@@ -177,3 +177,12 @@ test("repeatable vault puzzles, bosses and loot once",()=>{
   assert.equal(r.clears,1);assert.notDeepEqual(vaultState(g).code,code);
  }
 });
+
+import {archiveView,legacy} from "../web/game/archive.js";
+import {context} from "../web/game/workshop.js";
+test("discoveries persist after sales, legacy is one-shot",()=>{
+ const g=hero(),s=g.save,w=s.workshop;g.addItem("metal:31");g.autosave();s.inventory["metal:31"]=0;
+ assert.ok(archiveView(context(g)).includes("לב שביט"));assert.ok(!legacy(g));
+ s.campaignSwitchUnlocked=true;w.vaults={2:{clears:2}};w.guilds={0:5};
+ assert.ok(legacy(g));assert.ok(!legacy(g));assert.equal(s.inventory["metal:31"],4);
+});
