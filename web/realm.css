@@ -146,6 +146,10 @@ html[dir=rtl] :is(h2,h3,.eyebrow) {font-family:inherit;letter-spacing:0}
 .atlas-seal {position:absolute;left:50%;top:0;transform:translate(-50%,-50%);width:42px;pointer-events:none}
 .atlas-seal .art-glyph {width:100%}
 .map-layout .work {min-width:0}
+.quest-row.event-entry {grid-template-columns:26px minmax(0,1fr);background:linear-gradient(110deg,#352334,#12213a);border-color:#b17a46}
+.event-entry strong {display:block;margin:6px 0 9px;font-size:13px;color:#fdd891}
+.event-entry .compact-button {min-height:36px}
+.dialog-panel {max-height:90dvh;overflow:auto}
 .map-layout details button {display:block;max-width:100%;margin:4px 0}
 .map-layout {align-items:start;padding-top:12px}
 /* The two thumb zones take priority over decorative framing. */

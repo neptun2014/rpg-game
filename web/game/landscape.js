@@ -72,7 +72,7 @@ function populate(world){
 }
 export function createLandscape(ctx){
  const sheets=new Map(),tiles=new Map(),layouts=new WeakMap();
- let clock,player,low,restored;
+ let clock,player,low,restored,haven;
  // Keep only the regions that can share a screen. Release the oldest backing
  // store before allocating a surface for a new region.
  function remember(key){
@@ -85,6 +85,7 @@ export function createLandscape(ctx){
  }
  function prepare(scene,x,z,w,h,t,quality){
    clock=t;low=quality==="low";restored=scene.restored||0;
+   haven=scene.worldEvents?.haven;
    player=scene.sprites.find(a=>a.role==="player");
    const list=[],b=scene.zone.biome;
    ctx.fillStyle=b==="mountain"?"#9ccad9":b==="haven"||b==="forest"?"#264b44":"#09081d";
@@ -126,8 +127,12 @@ export function createLandscape(ctx){
  function draw(a){
    const {kind,x,foot:y,w}=a;
    const v=a.v===3&&(kind==="gate"||kind==="pillar")&&restored>(Math.abs(Math.floor(a.z))%5)?4:a.v;
-   const key=kind+v;
-   if(!sheets.has(key))sheets.set(key,(painters[kind]||crag)(kind,v));
+   let condition="";
+   if(kind==="house"&&a.z>0&&["ruined","rebuilt"].includes(haven?.phase)){
+     condition=haven.repaired&(x>0?1:2)?"rebuilt":"burnt";
+   }
+   const key=kind+v+condition;
+   if(!sheets.has(key))sheets.set(key,condition?cottage(v,condition):(painters[kind]||crag)(kind,v));
    const img=sheets.get(key),s=w/img.width,h=img.height*s;
    const pulse=.5+.5*Math.sin(clock*2+x);
    const crystal=kind==="quartz"||kind==="fungi";

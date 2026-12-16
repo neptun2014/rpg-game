@@ -118,6 +118,11 @@ export class GameUI {
         this.toast(ok?this.tr("buySuccess"):(this.lang==="he"?"בדקו את דרישות ההזמנה והזהב":"Check order requirements and funds"),ok?"reward":"warning");
         this.openPanel("shop",{npc:this.currentPanel.npc});
       }
+      else if (type === "track-event") {
+        const game=this.cb.game;
+        game.events.track(value,game.events.tracked!==value);
+        game.emitHud();game.autosave();this.closePanel();
+      }
       else if (type === "guide") this.openPanel("guide");
       else if (type === "guide-pin") locateService(this,value);
       else if (type === "work") workAction(this,action.dataset.op,value);
@@ -278,14 +283,16 @@ export class GameUI {
     $("#health-fill").style.width = `${Math.round(hero.hp / state.maxHp * 100)}%`;
     $("#mana-fill").style.width = `${Math.round(hero.mp / state.maxMp * 100)}%`;
     $("#stamina-fill").style.width = `${Math.round(hero.stamina)}%`;
-    label("#quest-label", quest ? this.tr("chapter", { num: String(hero.questIndex + 1).padStart(2, "0") }) : this.tr("completedCampaign"));
-    label("#quest-title", quest ? this.localized(quest.title) : this.tr("completedCampaign"));
+    const stories=this.cb.game?.events.journal() || [];
+    const tracked=stories.find(row=>row.tracked);
+    label("#quest-label", tracked ? (lang==="he"?"אירוע בעולם":"World event") : quest ? this.tr("chapter", { num: String(hero.questIndex + 1).padStart(2, "0") }) : this.tr("completedCampaign"));
+    label("#quest-title", tracked?.title ?? (quest ? this.localized(quest.title) : this.tr("completedCampaign")));
     const objectives = state.objectives || [], activeObjective = objectives.find((step) => !step.done);
     const objectiveText = activeObjective ? `${activeObjective.label}${activeObjective.total > 1 ? ` · ${activeObjective.count}/${activeObjective.total}` : ""}` : this.tr("thankYou");
-    label("#quest-objective", objectiveText);
-    label("#quest-step-count", objectives.length ? `${objectives.filter((step) => step.done).length}/${objectives.length}` : "✓");
-    $("#quest-progress-fill").style.width = `${Math.round(state.progress.value / state.progress.total * 100)}%`;
-    this.updateSideHud(state);
+    label("#quest-objective", tracked?.hint ?? objectiveText);
+    label("#quest-step-count", tracked ? "◆" : objectives.length ? `${objectives.filter((step) => step.done).length}/${objectives.length}` : "✓");
+    $("#quest-progress-fill").style.width = tracked ? "0%" : `${Math.round(state.progress.value / state.progress.total * 100)}%`;
+    this.updateSideHud(state, stories);
     label("#zone-name", this.localized(state.zone.name)); label("#chapter-label", this.tr("chapter", { num: String(Math.min(hero.questIndex + 1, campaignById(hero.campaign).quests.length)).padStart(2, "0") }));
     const hours = Math.floor(state.time * 24), minutes = Math.floor(state.time * 1440) % 60;
     label("#time-label", `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`); label("#day-label", this.tr("day", { num: String(state.day).padStart(2, "0") }));
@@ -316,21 +323,21 @@ export class GameUI {
     const ctx = $("#minimap").getContext("2d"); this.cb.game?.minimap(ctx, 180, 180, state.objective);
   }
 
-  updateSideHud(state) {
+  updateSideHud(state, stories) {
     const link = $("#side-hud-journal");
     link.title = this.tr("sideQuest");
     link.setAttribute("aria-label", link.title);
     const activeCount = Object.values(state.hero.side || {}).filter(quest => quest?.accepted && !quest.done).length;
     link.dataset.activeCount = activeCount ? String(activeCount) : "";
     const content = $("#side-hud-content");
-    const markup = this.renderSideHud(state);
+    const markup = this.renderSideHud(state,stories);
     if (this.sideHudMarkup !== markup) {
       content.innerHTML = markup;
       this.sideHudMarkup = markup;
     }
   }
 
-  renderSideHud({ hero, zoneIndex, objectives }) {
+  renderSideHud({ hero, zoneIndex, objectives },stories=[]) {
     const states = hero.side || {};
     const he = this.lang === "he";
     const open = this.cb.game?.maxZone ?? zoneIndex;
@@ -355,6 +362,10 @@ export class GameUI {
       }
       if (!quests.length) return `<p class="side-hud-empty">${he ? "משימות צד ייפתחו בהמשך המסע." : "Side quests unlock as the story progresses."}</p>`;
       rows.push(...quests);
+    }
+    for(const story of stories){
+      if(!story.done&&!story.tracked&&(story.active||story.zone===zoneIndex||(!hero.side?.roadPatrol?.accepted&&this.cb.game?.won)))
+        rows.unshift({title:story.title,area:story.hint,status:"◆"});
     }
     const list = rows.slice(0, 3).map(row =>
       `<li><div><strong>${safe(row.title)}</strong>${row.area ? `<small>${safe(row.area)}</small>` : ""}</div><span class="side-hud-status">${safe(row.status)}</span></li>`).join("");
@@ -484,7 +495,14 @@ export class GameUI {
       }).join("");
       return `${this.panelHeader(this.tr("journal"), `${this.localized(game.campaign.name)} · ${game.save.gold} ${this.tr("coins")}`)}${tabs}<div class="quest-list">${body}</div>`;
     }
-    body = this.renderRoadPatrol(game) + sideQuests.map((quest) => {
+    const he=this.lang==="he";
+    const stories=game.events.journal().map(row=>`<article class="quest-row event-entry ${row.done?"resolved":"active"}">
+      <span class="quest-icon">${row.done?"✓":"◆"}</span><div>
+      <small>${he?"אירוע בעולם":"World event"}</small><h3>${safe(row.title)}</h3>
+      <p>${safe(row.detail)}</p><strong>${safe(row.hint)}</strong>
+      <button class="compact-button" data-action="track-event" data-value="${safe(row.id)}">${row.tracked?(he?"החזרת החץ לעלילה":"Track the story"):(he?"הכוונה לאירוע":"Track event")}</button>
+      </div></article>`).join("");
+    body = stories + this.renderRoadPatrol(game) + sideQuests.map((quest) => {
       const state = game.save.side[quest.id] || {}, unlocked = quest.zone <= game.maxZone, zone = this.localized(zones[quest.zone].name);
       let objective = quest.kind === "talk" ? this.tr("talk") : quest.kind === "kill" ? this.tr("defeat") : quest.kind === "brew" ? (this.lang === "he" ? "הכינו" : "Brew") : this.tr("collect");
       const localizedTarget = quest.kind === "collect" ? this.localized(itemNames[quest.target]) : quest.kind === "brew" ? this.localized(potions.find(entry => entry.id === quest.target)?.name) : quest.kind === "talk" ? ({ scout: this.lang === "he" ? "ליה הסיירת" : "Leah the Scout", miner: this.lang === "he" ? "פֶּר החוצב" : "Per the Digger", guide: this.lang === "he" ? "רואן מורה הדרך" : "Rowan the Guide", archivist: this.lang === "he" ? "אליס הארכיונאית" : "Elyse the Archivist" }[quest.target]) : (this.localized(enemies.find((entry) => entry.id === quest.target)?.name) || quest.target);

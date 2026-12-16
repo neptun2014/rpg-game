@@ -83,6 +83,23 @@ function beast(a,frame){
    }
   }
   ctx.translate(0,frame*(flier?3:1));
+  if(k==="haven"){
+   const guard=a.havenRole==="guard",chief=id==="ash-chief";
+   s(ink,-16,10,-12,-8,0,-16,12,-8,16,10,7,6,0,11,-8,5);
+   s(low,-13,6,-9,-10,9,-10,13,6,0,1);
+   b(ink,-9,-10,19,20);b(guard?steel:dark,-7,-8,15,14);
+   b(color,-7,-7,5,13);b(leather,-8,3,17,4);b(gold,-1,3,4,4);
+   o(ink,0,-17,13,13);o(guard?steel:color,0,-18,11,10);
+   b(ink,-10,-19,21,9);b(white,-7,-17,4,2);b(white,4,-17,4,2);
+   b(low,-10,-10,21,4);b(glint,-8,-10,11,1);
+   if(guard||chief){
+    b(gold,-12,-22,25,3);b(edge,-1,-27,3,15);
+    s(color,-3,-28,-2,-36,8,-34,11,-29,3,-31,1,-28);
+    o(ink,-12,1,8,10);o(low,-12,1,6,8);gem(-12,1,gold);
+   }else s(glint,-10,-22,0,-31,10,-22,0,-26);
+   b(wood,13,-17,3,28);gem(14,-18,chief?gold:glint);
+   return;
+  }
   if(flier&&k!=="wisp"){
    for(const dir of [-1,1]){
     ctx.save();ctx.scale(dir,1);
@@ -203,10 +220,52 @@ export function paintFriend(ctx,a,time){
  shadow(ctx,.48,.16,a.ally?.55:.32);
  blit(ctx,companion(a,round(sin(time*4+a.index))),size);
 }
+function eventSite(a,frame){
+ return sprite(["site",a.eventArt,a.phase,frame].join("/"),({box:b,line:l,oval:o,shape:s,gem})=>{
+  if(a.eventArt==="statue"){
+   o(ink,0,5,19,6);b(ink,-16,-3,33,10);b(steel,-14,-2,29,8);b(edge,-10,-1,21,5);
+   b(ink,-16,-6,33,4);b(gold,-14,-6,29,2);
+   s(ink,-14,-8,-10,-22,-2,-29,8,-20,10,-8);
+   s("#37827c",-12,-8,-6,-21,6,-20,8,-8);
+   b("#163c50",-4,-19,10,14);b("#5ab5a4",-3,-20,6,12);
+   o(ink,0,-26,9,9);o("#328278",0,-26,7,7);b("#98d7aa",-6,-30,10,3);
+   b(gold,-7,-25,14,2);l(edge,3,-18,14,-26,3);gem(15,-29,frame?white:aqua);
+  }else if(a.eventArt==="bell"){
+   const flag=a.phase==="outlaw"?"#e54443":a.phase==="ruined"?"#65596d":aqua;
+   for(const x of [-18,13]){b(ink,x,-26,6,34);b(wood,x+1,-25,4,32);b(edge,x+1,-23,1,29);b(steel,x-1,2,8,6)}
+   b(ink,-22,-29,45,7);b(wood,-21,-28,43,4);b(edge,-20,-28,40);
+   s(ink,-24,-28,0,-39,24,-28);s(flag,-18,-29,0,-36,18,-29);
+   const swing=a.phase==="marching"?(frame?2:-2):0;
+   gem(0,-29,gold);b(ink,-2,-24,5,9);o(ink,swing*2,-4,4,5);o(gold,swing*2,-5,3,4);
+   o(ink,swing,-13,10,9);o(gold,swing,-13,8,8);b(ink,swing-11,-9,23,5);
+   b(edge,swing-10,-8,21,2);b(wood,swing+4,-17,4,9);b(white,swing-5,-18,2,6);
+   if(frame){b(white,-10,-17,5);b(white,-8,-19,1,5)}
+  }else if(a.eventArt==="camp"){
+   s(ink,-37,6,-9,-34,19,6);s("#9f2e40",-33,4,-9,-31,16,4);
+   s(ink,-26,5,-9,-25,3,5);l(edge,-31,0,-9,-31,2);l(gold,-9,-31,13,1,2);
+   b(wood,18,-32,3,37);s("#d44143",21,-32,36,-31,32,-25,36,-20,21,-21);gem(26,-26,gold);
+   o(ink,8,6,11,4);s("#fa5723",0,4,3,-10,7,-5,11,-15+frame*4,16,4);o(gold,8,1,4,5);
+  }else{
+   b(ink,-3,-14,6,23);b(wood,-2,-13,4,20);b(ink,-14,-26,29,22);b(edge,-12,-24,25,18);
+   if(a.eventArt==="east"){b("#ad303a",-2,-22,5,14);b("#ad303a",-7,-17,15,5)}
+   else{l(leather,-6,-10,5,-20,3);l(steel,-1,-22,7,-14,4)}
+  }
+ });
+}
 export function paintActor(ctx,a,time){
  const npc=a.role==="npc",player=a.role==="player",enemy=!player&&!npc;
  const size=a.boss?1.55:player?1:npc?({trainer:.96,elder:.88,blacksmith:.99,miner:.82}[a.id]||.9):.92;
  ctx.save();anchor(ctx,a.x,a.z);
+ if(a.eventArt){
+   const large=a.eventArt==="camp";
+   shadow(ctx,large?2:1,.28,.26);
+   blit(ctx,eventSite(a,Math.floor(time*3)%2),large?1.55:1.2);
+   if(a.interactable||a.phase==="waiting"){
+     ctx.fillStyle=ink;ctx.fillRect(-.27,large?-3.05:-2.65,.55,.66);
+     ctx.fillStyle=gold;ctx.fillRect(-.07,large?-2.97:-2.57,.15,.3);ctx.fillRect(-.07,large?-2.58:-2.18,.15,.1);
+   }
+   ctx.restore();return;
+ }
  if(a.id==="board"){
   blit(ctx,props(a,0),1);ctx.restore();return;
  }
@@ -216,7 +275,7 @@ export function paintActor(ctx,a,time){
   ctx.lineWidth=.07;ctx.beginPath();ctx.ellipse(0,.36,size*.9,size*.42,0,0,2*PI);ctx.stroke();
  }
  const dir=sin(a.yaw||0),face=npc?0:cos(a.yaw||0)<-.55?2:abs(dir)>.56?1:0;
- const step=player?(a.speed>0?round(sin(a.stride||0)*(a.running?4:3)):0):round(sin(time*2.6+a.x));
+ const step=player?(a.speed>0?round(sin(a.stride||0)*(a.running?4:3)):0):round(sin(time*(a.marching?12:2.6)+a.x));
  const lift=a.attack>0?round(6*sin(PI*a.attack/(a.castColor?.18:.28))):0;
  const lean=a.dodging?3:a.running&&a.speed>0?1:0;
  const tile=enemy?beast(a,a.telegraph>0?-1:step):figure(a,face,step,lift,lean);

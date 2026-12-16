@@ -1,7 +1,7 @@
 import { createRenderer } from "./game/renderer.js?v=20261216-gear";
+import { createWorld } from "./game/world.js?v=20261216-professions";
 import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js?v=20261216-gear";
 import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js?v=20261216-professions";
-import { createWorld } from "./game/world.js?v=20261216-professions";
 import { GameUI } from "./game/ui.js?v=20261216-forge";
 import { bindPhoneControls, usesTouchLayout } from "./game/phone-controls.js";
 
@@ -300,9 +300,26 @@ export async function init() {
   });
   window.addEventListener("resize", () => renderer.setQuality(sharedSettings.quality));
 
-  preview = new RPGGame(renderer, newSave(ui.lang === "he" ? "אורית" : "Orit", "warrior"), () => {});
-  preview.zoom = 1.27; preview.player.z = -.8; preview.player.x = -8.2; preview.player.y = 1; preview.player.yaw = -.2; preview.lastCamera = null;
-  ui.showTitle(saves.some(Boolean)); loading.style.opacity = "0"; setTimeout(() => loading.remove(), 650);
+  ui.showTitle(saves.some(Boolean));
+  loading.remove();
+  // Paint the usable menu before building scenery. Skip it on quick resumes.
+  let menuPainted = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => { menuPainted = true; }));
+  function titlePreview() {
+    const world = createWorld(renderer,0), zone = world.zone;
+    const player = {role:"player", job:"warrior", x:-8.2, z:-.8, yaw:-.2, skin:"#d2a779", equipped:{}};
+    const scene = {
+      zone, zoom:1.27, camera:{target:[player.x,0,player.z]}, timeOfDay:.42, elapsed:0,
+      terrainBands:[{world,zone,offset:0}],
+      sprites:[...world.npcActors.map(npc=>({...npc,role:"npc"})),player]
+    };
+    return {render(time){
+      scene.elapsed=time/1000;
+      player.yaw=-.2+Math.sin(time*.00011)*.07;
+      scene.camera.target[0]=-8.2+Math.sin(time*.00017)*.55;
+      renderer.render(scene);
+    }};
+  }
 
   // Bound work even on high refresh rate displays. A paused scene is static.
   let nextFrame = 0, previousScene = null, wasPaused = false;
@@ -327,10 +344,14 @@ export async function init() {
   window.addEventListener("pageshow", resume);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) suspend();
-    else if (document.hasFocus()) resume();
+    else resume();
   });
   function animate(time) {
     frame = requestAnimationFrame(animate);
+    if (!game && !preview) {
+      if (!menuPainted) return;
+      preview = titlePreview();
+    }
     const paused = !!game && (!!ui.currentPanel || !ui.dialog.classList.contains("hidden"));
     const changed = previousScene !== game || paused !== wasPaused;
     if (!changed && time + .5 < nextFrame) return;
@@ -341,7 +362,6 @@ export async function init() {
     if (paused && !changed) return;
     if (changed) lastTime = 0;
     const dt = Math.min(.05, lastTime ? (time - lastTime) / 1000 : .016); lastTime = time;
-    const visibleGame = game || preview;
     if (game) {
       saveTimer += dt;
       if (saveTimer >= 14) { saveTimer = 0; game.autosave(); }
@@ -363,10 +383,8 @@ export async function init() {
         game.update(dt, input);
         if (touchActive && phoneControls.attacking) game.attack();
       }
-    } else {
-      preview.time = (preview.time + dt / 300) % 1; preview.elapsed += dt; preview.player.yaw = -.2 + Math.sin(time * .00011) * .07; preview.player.x = -8.2 + Math.sin(time * .00017) * .55;
-    }
-    if (visibleGame) visibleGame.render();
+      game.render();
+    } else preview.render(time);
   }
   resume();
 

@@ -235,3 +235,171 @@ test("ordinary and advanced brews both persist; all basic recipes remain reachab
  assert.ok(g.brewPotion(["moonleaf","dewcap"]));assert.equal(s.workshop.journal.length,1);
  assert.ok(!g.brewPotion(["moonleaf","dewcap"]));
 });
+
+import {WorldEvents,worldEvents} from "../web/game/world-events.js";
+
+function visitHaven(g,site){
+ const npc=g.npcs.find(n=>n.id==="haven-"+site);
+ assert.ok(npc);
+ Object.assign(g.player,{x:npc.x,z:npc.z});
+ g.refreshInteraction();
+ assert.equal(g.closest.value.id,npc.id);
+ assert.ok(g.interact());
+}
+function awaitRaid(g){
+ for(let i=0;i<125&&g.save.worldEvents.haven.phase==="marching";i++)g.update(.05);
+ assert.equal(g.save.worldEvents.haven.phase,"parley");
+}
+function chooseHaven(g,choice){
+ visitHaven(g,"bell");
+ if(g.save.worldEvents.haven.phase==="waiting"){
+   g.choose("event:haven:ring");
+   awaitRaid(g);
+ }
+ g.choose("event:haven:ask-"+choice);
+ g.choose("event:haven:"+choice);
+}
+
+test("The bell brings five raiders down the road before a choice, even across saves",()=>{
+ const g=hero(),hp=g.save.hp;
+ visitHaven(g,"bell");
+ g.choose("event:haven:join");
+ assert.equal(g.save.worldEvents.haven.phase,"waiting");
+ g.choose("event:haven:ring");
+ const actors=g.events.scenes.get("haven").actors;
+ assert.equal(actors.length,5);
+ const starts=actors.map(a=>a.z);
+ for(let i=0;i<45;i++)g.update(.05);
+ assert.ok(actors.every((a,i)=>a.z<starts[i]));
+ for(const id of ["ring","arrive","leave","join","defend"])g.choose("event:haven:"+id);
+ assert.equal(g.save.worldEvents.haven.phase,"marching");
+ const loaded=new RPGGame(g.renderer,structuredClone(g.save));
+ assert.deepEqual(loaded.events.scenes.get("haven").actors,actors);
+ loaded.player.x=6;
+ awaitRaid(loaded);
+ assert.ok(!loaded.dialogue);
+ assert.equal(loaded.save.hp,hp);
+ assert.ok(!loaded.enemies.some(e=>e.havenRole));
+ visitHaven(loaded,"bell");
+ loaded.choose("event:haven:ask-defend");loaded.choose("event:haven:defend");
+ assert.equal(loaded.events.scenes.get("haven").actors.length,3);
+ for(const e of loaded.enemies.filter(e=>e.havenRole))loaded.killEnemy(e);
+ assert.ok(!loaded.events.scenes.has("haven"));
+ assert.equal(loaded.enemies.filter(e=>e.havenRole&&e.alive).length,3);
+});
+
+test("Haven defense needs two waves and preserves the shop discount after reload",()=>{
+ const g=hero(),before=g.merchantDiscount("blacksmith");
+ chooseHaven(g,"defend");
+ for(let wave=0;wave<2;wave++){
+   assert.equal(g.save.worldEvents.haven.phase,"defending");
+   const raiders=g.enemies.filter(e=>e.alive&&e.havenRole==="raider");
+   assert.ok(raiders.length);
+   for(const e of raiders)g.killEnemy(e);
+ }
+ assert.equal(g.save.worldEvents.haven.phase,"saved");
+ const loaded=new RPGGame(g.renderer,structuredClone(g.save));
+ assert.equal(loaded.save.worldEvents.haven.phase,"saved");
+ assert.ok(loaded.merchantDiscount("blacksmith")>before);
+ assert.ok(!loaded.enemies.some(e=>e.alive&&e.havenRole==="raider"));
+});
+
+for(const [choice,phase] of [["leave","ruined"],["join","outlaw"]]){
+ test("Haven "+phase+" survives stale choices and reload",()=>{
+   const g=hero();
+   chooseHaven(g,choice);
+   assert.equal(g.save.worldEvents.haven.phase,phase);
+   g.choose("event:haven:defend");
+   assert.equal(g.save.worldEvents.haven.phase,phase);
+   const loaded=new RPGGame(g.renderer,structuredClone(g.save));
+   assert.equal(loaded.save.worldEvents.haven.phase,phase);
+   assert.equal(loaded.enemies.some(e=>e.alive&&e.havenRole==="guard"),phase==="outlaw");
+   loaded.setZone(1,0);
+   assert.equal(loaded.npcs.some(n=>n.id==="haven-camp"),phase==="outlaw");
+ });
+}
+
+test("A second event has independent state, directed transitions and optional tracking",()=>{
+ const g=hero(),story=g.objectivePosition();
+ const example={id:"crossing",initial:"closed",next:{closed:{open:"open"},open:{}},
+   sites:()=>[{x:7,z:6,zone:1}],story:()=>({title:"Crossing"})};
+ g.events=new WorldEvents(g,[...worldEvents,example]);
+ g.events.track("crossing");
+ assert.deepEqual(g.objectivePosition(),{x:0,z:48});
+ assert.equal(g.events.advance("crossing","open"),true);
+ assert.equal(g.events.advance("crossing","open"),false);
+ assert.equal(g.save.worldEvents.haven.phase,"waiting");
+ g.events.track("haven");g.events.track("crossing",false);
+ assert.equal(g.events.tracked,"haven");
+ g.events.track("haven",false);
+ assert.deepEqual(g.objectivePosition(),story);
+ const loaded=new RPGGame(g.renderer,structuredClone(g.save));
+ loaded.events=new WorldEvents(loaded,[example,...worldEvents]);
+ assert.equal(loaded.events.states.crossing.phase,"open");
+});
+
+test("Walking away from the dialogue is safe. Each repair is paid once at its site",()=>{
+ const g=hero(),s=g.save,dialogs=[];
+ g.emit=e=>{if(e.type==="dialog")dialogs.push(e)};
+ visitHaven(g,"bell");
+ assert.deepEqual(dialogs[0].choices.map(c=>c.action),["event:haven:ring","close"]);
+ g.choose("close");
+ assert.equal(s.worldEvents.haven.phase,"waiting");
+ visitHaven(g,"bell");g.choose("event:haven:ring");
+ awaitRaid(g);
+ assert.equal(dialogs.length,3);
+ for(const id of ["defend","leave","join"])assert.ok(dialogs.at(-1).choices.some(c=>c.action==="event:haven:ask-"+id));
+ g.choose("event:haven:ask-leave");g.choose("close");
+ assert.equal(s.worldEvents.haven.phase,"parley");
+ chooseHaven(g,"leave");
+ s.inventory.potion=1;s.gold=30;
+ g.choose("event:haven:east-pay");
+ assert.equal(s.gold,30);
+ visitHaven(g,"east");g.choose("event:haven:east");
+ assert.equal(s.inventory.potion,1);
+ assert.equal(s.worldEvents.haven.repaired,0);
+ visitHaven(g,"east");g.choose("event:haven:east-pay");g.choose("event:haven:east-pay");
+ assert.equal(s.gold,5);
+ const loaded=new RPGGame(g.renderer,structuredClone(s));
+ assert.ok(!loaded.npcs.some(n=>n.id==="haven-east"));
+ loaded.save.inventory["metal:1"]=1;
+ const before=loaded.merchantDiscount("apothecary");
+ visitHaven(loaded,"west");loaded.choose("event:haven:west");
+ assert.equal(loaded.save.inventory["metal:1"],0);
+ assert.equal(loaded.save.worldEvents.haven.phase,"rebuilt");
+ assert.ok(loaded.merchantDiscount("apothecary")>before);
+ assert.equal(loaded.events.tracked,null);
+});
+
+test("Haven combat resumes after defeat and cannot pay the same victory twice",()=>{
+ const g=hero();
+ chooseHaven(g,"defend");
+ g.hitEnemy(g.enemies.find(e=>e.havenRole==="raider"),1000,"melee");
+ g.knockout();g.retry();
+ assert.equal(g.enemies.filter(e=>e.havenRole==="raider"&&e.alive).length,1);
+ const loaded=new RPGGame(g.renderer,structuredClone(g.save));
+ const gold=loaded.save.gold,quest=loaded.save.questIndex;
+ const active=()=>loaded.enemies.filter(e=>e.havenRole==="raider"&&e.alive);
+ assert.equal(active().length,1);
+ loaded.killEnemy(active()[0]);
+ const last=active();assert.equal(last.length,3);
+ for(const e of last)loaded.killEnemy(e);
+ loaded.killEnemy(last[2]);
+ assert.equal(loaded.save.gold,gold+65);
+ assert.equal(loaded.save.questIndex,quest);
+});
+
+test("Outlaw camp grants one share across campaigns. Guards return on re-entry",()=>{
+ const g=hero();chooseHaven(g,"join");
+ const before=g.save.gold;
+ for(const e of g.enemies.filter(e=>e.havenRole))g.killEnemy(e);
+ assert.equal(g.save.gold,before);
+ g.setZone(1,-31);
+ visitHaven(g,"camp");g.choose("event:haven:gold");
+ g.choose("event:haven:gold");
+ assert.equal(g.save.gold,before+90);
+ g.save.campaignSwitchUnlocked=true;
+ const loaded=new RPGGame(g.renderer,switchCampaignSave(g.save,"lantern"));
+ assert.equal(loaded.save.worldEvents.haven.claimed,true);
+ assert.ok(loaded.enemies.some(e=>e.alive&&e.havenRole==="guard"));
+});

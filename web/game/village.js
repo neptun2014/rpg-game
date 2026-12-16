@@ -17,7 +17,7 @@ function windowPane(p,x,y){
  }
  beam(p,x-2,y+25,25,5);
 }
-export function cottage(v){
+export function cottage(v,condition){
  const p=bitmap(160,150,83+v),{poly,rect,line,pick}=p;
  const tiles=v%2?["#8b302a","#dc5021","#ea7424","#fb8d33","#ffb941"]:["#812337","#ad2a3c","#d53839","#e44a47","#ff7852"];
  // Stone plinth and timber frame
@@ -57,6 +57,29 @@ export function cottage(v){
  windowPane(p,m-8,44);
  for(const x of [14,124])pot(p,x,147);
  flowers(p,144,148,8);
+ if(condition==="burnt"){
+   // Scorched beams and boarded windows keep the original collision footprint.
+   p.ctx.globalCompositeOperation="source-atop";
+   rect(0,0,160,150,"#201a2ade");
+   for(let i=0;i<58;i++){
+     const x=p.rnd(150),y=p.rnd(87);
+     line(x,y,x+6,y+6,"#715045",2);
+     if(i%3===0)rect(x,y,3,2,"#ff702c");
+   }
+   p.ctx.globalCompositeOperation="source-over";
+   for(const x of [23,63,109]){
+     line(x,98,x+21,120,ink,6);line(x,99,x+21,121,wood,4);
+     line(x,120,x+21,98,ink,6);line(x,121,x+21,99,edge,3);
+   }
+   for(let j=0;j<12;j++)boulder(p,10+j*12,143+p.rnd(6),14,7+p.rnd(12),3);
+ }else if(condition==="rebuilt"){
+   line(11,78,146,78,ink,3);
+   for(let x=13;x<=132;x+=15){
+     poly(ink,x,79,x+14,79,x+7,94);
+     poly(x%2?gold:"#35cf8e",x+1,79,x+13,79,x+7,91);
+   }
+   flowers(p,40,148,9);flowers(p,107,147,8);
+ }
  return p.canvas;
 }
 function sign(p,x,y,kind){

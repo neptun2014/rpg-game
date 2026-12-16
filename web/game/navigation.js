@@ -26,6 +26,7 @@ export function atlas(ui,g){
  return {chart,tools};
 }
 export const icons={
+ event:["◆","#ffb74d","אירועים בעולם","World events"],
  spellcraft:["✦","#cfabff","יצירת לחשים","Spellcraft"],training:["✪","#ffa875","אימון והתמחות","Training"],tools:["⚙","#8fd9d2","כלי איסוף","Tools"],
  smith:["⚒","#efd27d","נפח","Smith"],market:["◈","#f6cc66","מסחר","Trade"],alchemy:["⚗","#91e6c8","אלכימיה","Alchemy"],
  enchant:["✧","#dca3ff","כישוף","Enchant"],resource:["⬡","#b4ed82","איסוף וכרייה","Gather & mine"],
@@ -34,6 +35,7 @@ export const icons={
 export function mapData(g,l){
  const w=g.save.workshop;
  const nodes=[
+   ...g.events.sites().map(n=>({...n,type:"event",label:n.name[g.lang()]})),
    {...homestead,type:"home"},...guilds.map(p=>({...p,type:"guild",label:p.name[l]})),
    ...altars.map(p=>({...p,id:"enchant-"+p.zone,type:"enchant"})),...deposits.filter(p=>w.notes[p.id]!=null).map(p=>({...p,type:"resource"})),
    ...zones.flatMap((_,i)=>chambers(i)).filter(p=>w.seen?.["vault:"+p.index]&&p.room===(w.vaults?.[p.index]?.room||0)).map(p=>({...p,type:"vault",label:p.name[l]})),

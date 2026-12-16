@@ -70,14 +70,27 @@ export function terrain(b){
  const color=tones[b].map(s=>parseInt("ff"+s.slice(5)+s.slice(3,5)+s.slice(1,3),16));
  const random=seeded(51),grid=new Float32Array(256*256);
  for(let i=0;i<grid.length;i++)grid[i]=random()-.5;
- function noise(x,y,s){
-   const xx=x/s,yy=y/s,i=(xx|0)+256*(yy|0),u=xx%1,v=yy%1;
-   return (grid[i]*(1-u)+grid[i+1]*u)*(1-v)+(grid[i+256]*(1-u)+grid[i+257]*u)*v;
+ // Interpolate each lattice column once per scanline instead of recomputing
+ // the same vertical blends for every pixel in that cell.
+ const row=new Float64Array(N);
+ function addNoise(y,step,weight){
+   const iy=Math.floor(y/step),v=y/step-iy;
+   let i=iy*256, left=grid[i]*(1-v)+grid[i+256]*v;
+   for(let start=0;start<N;start+=step){
+     i++;
+     const right=grid[i]*(1-v)+grid[i+256]*v,stop=Math.min(N,start+step);
+     const delta=(right-left)*weight/step;
+     let value=left*weight;
+     for(let x=start;x<stop;x++,value+=delta)row[x]+=value;
+     left=right;
+   }
  }
  const grass=b==="haven"||b==="forest",rock=b==="cave"||b==="mountain",forest=b==="forest";
  for(let y=0;y<N;y++){
+   row.fill(0);
+   addNoise(y,32,.94);addNoise(y,10,.61);addNoise(y,4,.35);
    for(let x=0;x<N;x++){
-     const i=x+y*N,t=noise(x,y,32)*.94+noise(x,y,10)*.61+noise(x,y,4)*.35+random(.16);
+     const i=x+y*N,t=row[x]+random(.16);
      const edge=grass||rock?Math.round(t*5+random(2)-1):0;
      const idx=x+edge+N*(y+Math.round(edge*.74));
      const road=path[idx]??path[i];

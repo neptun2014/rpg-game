@@ -11,6 +11,7 @@ import {gather} from "./resources.js";
 import { wear } from "./forge.js";
 import {weaponSlots} from "./gear-types.js";
 import { migrate, equipment, strongest, protection } from "./attributes.js";
+import {WorldEvents} from "./world-events.js";
 import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261216-professions";
 import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261216-professions";
 import { GameAudio } from "./audio.js?v=20261216-professions";
@@ -104,6 +105,7 @@ export function restoreSkillLoadout(save) {
 export class RPGGame {
   constructor(renderer, save, emit = () => {}) {
     this.renderer = renderer; this.save = migrate(save); this.gear = equipment(save); this.emit = emit;
+    this.events = new WorldEvents(this);
     this.campaign = campaignById(save.campaign);
     this.save.campaign = this.campaign.id;
     this.save.learnedSkills = Array.isArray(this.save.learnedSkills) ? this.save.learnedSkills : [];
@@ -134,6 +136,7 @@ export class RPGGame {
     for (const actor of this.enemies) if (save.dead.includes(actor.key)) actor.alive = false;
     this.interactables = this.world.interactables.map((node) => ({ ...node, used: save.stats.runes.includes(node.id) || save.stats.altars.includes(node.id) || (node.id === "inscription" && save.stats.inscription) || (node.kind === "crystal" && save.stats.crystalZones?.includes(this.zoneIndex)) }));
     this.refreshTraders();
+    this.events.enter();
     this.closest = null; this.dialogue = false; this.won = save.questIndex >= this.campaign.quests.length; this.journalTab = "main";
     if (this.won) this.save.campaignSwitchUnlocked = true;
     if (this.inFortressMission() && this.player.z > fortressRoute.entrance.z) Object.assign(this.player, fortressRoute.entrance);
@@ -159,7 +162,8 @@ export class RPGGame {
   refreshTraders(){
     const trader=caravan(this);
     this.marketDay=trader.day;
-    this.npcs=trader.zone===this.zoneIndex?[...this.world.npcActors,trader]:this.world.npcActors;
+    this.npcs=[...this.world.npcActors,...this.events.sites(this.zoneIndex)];
+    if(trader.zone===this.zoneIndex)this.npcs.push(trader);
   }
   createWorldPickups() {
     if(this.zoneIndex===0)for(const [i,z] of [13,17,21].entries()){
@@ -199,6 +203,7 @@ export class RPGGame {
     for (const actor of this.enemies) if (this.save.dead.includes(actor.key)) actor.alive = false;
     this.interactables = this.world.interactables.map((node) => ({ ...node, used: this.save.stats.runes.includes(node.id) || this.save.stats.altars.includes(node.id) || (node.id === "inscription" && this.save.stats.inscription) || (node.kind === "crystal" && this.save.stats.crystalZones?.includes(this.zoneIndex)) }));
     this.refreshTraders();
+    this.events.enter();
     if (!walking) {
       this.activeDodge = null;
       this.player.x = 0;
@@ -320,6 +325,8 @@ export class RPGGame {
   }
 
   objectivePosition() {
+    const tracked=this.events.goal();
+    if(tracked)return tracked;
     const quest = this.currentQuest();
     if (!quest) {
       const patrol = this.patrolTarget();
@@ -503,6 +510,7 @@ export class RPGGame {
     this.collectPickups(); this.refreshInteraction(); this.checkQuest();
     this.shake = Math.max(0, this.shake - dt * 2.2);
     this.save.x = this.player.x; this.save.z = this.player.z; this.save.yaw = this.player.yaw;
+    if(this.events.scenes.size && !this.dialogue) this.events.update(dt);
     this.uiTimer += dt;
     if (this.uiTimer >= 0.12) { this.uiTimer = 0; this.emitHud(); }
   }
@@ -567,7 +575,7 @@ export class RPGGame {
         continue;
       }
       const pattern = enemy.boss && enemy.phase > 1 ? bossPhaseAttacks[enemy.id] || ["burst","bolt","slam"] : enemyAttackPatterns[enemy.id];
-      const attacks = pattern || ["strike", "cleave"];
+      const attacks = enemy.attackPattern || pattern || ["strike", "cleave"];
       const attackCount = enemy.attackCount || 0;
       const style = attacks[attackCount % attacks.length];
       const move = enemyMoves[style];
@@ -980,6 +988,7 @@ export class RPGGame {
   }
 
   talk(npc) {
+    if(npc.eventId)return this.events.talk(npc);
     const lang = this.lang(), q = this.currentQuest();
     this.progressSide("talk", npc.id);
     const lines = npc.dialog?.[lang] || this.npcLine(npc.id, lang);
@@ -1015,6 +1024,8 @@ export class RPGGame {
       body=service.tip[l];
       choices.splice(choices.length-1,0,...actions);
     }
+    const greeting=this.events.greeting(npc);
+    if(greeting&&q?.target!==npc.id)body=greeting+" "+body;
     this.dialogue = true; this.emit({ type: "dialog", speaker: npc.name[lang], body, choices, npc });
   }
 
@@ -1032,6 +1043,7 @@ export class RPGGame {
 
   choose(action) {
     this.dialogue = false; this.emit({ type: "dialogClose" });
+    if(action.startsWith("event:"))return this.events.choose(action);
     if (action.startsWith("service:")) {
       const [,id,tab]=action.split(":");
       if(nearService(this,tab,id)) this.emit({type:"panel",panel:tab==="alchemy"?"alchemy":"work",tab});
@@ -1425,6 +1437,7 @@ export class RPGGame {
   }
 
   killEnemy(enemy) {
+    if(enemy.eventId)return this.events.kill(enemy);
     if(enemy.vault)return clearVault(this,enemy);
     if (enemy.questEncounter) {
       enemy.alive = false;
@@ -1685,7 +1698,7 @@ export class RPGGame {
     else { const unknown = potions.filter(entry => !this.save.alchemy.recipes.includes(entry.id)); const discovery = unknown[Math.floor(Math.random() * unknown.length)]; if (discovery) this.save.alchemy.recipes.push(discovery.id); }
     this.autosave(); this.emitHud(); return true;
   }
-  merchantDiscount(npcId) { return Math.min(.18,(sky(this).day%4===0?.05:0)+ (this.save.questCompleted.some(id=>this.campaign.quests.find(q=>q.id===id)?.zone===this.zoneIndex)?.03:0)+ ((this.save.reputation[npcId] || 0) + (this.save.questCompleted.length >= 3 ? 1 : 0)) * .03); }
+  merchantDiscount(npcId) { return this.events.discount(npcId) + Math.min(.18,(sky(this).day%4===0?.05:0)+ (this.save.questCompleted.some(id=>this.campaign.quests.find(q=>q.id===id)?.zone===this.zoneIndex)?.03:0)+ ((this.save.reputation[npcId] || 0) + (this.save.questCompleted.length >= 3 ? 1 : 0)) * .03); }
   sellItem(itemId) {
     const key = itemId.startsWith("ingredient:") || itemId.startsWith("potion:") ? itemId : itemId;
     const count = this.save.inventory[key] || 0;
@@ -1851,6 +1864,7 @@ export class RPGGame {
     }));
     const people = this.npcs.map((npc) => ({ ...npc, role: "npc", interactable: this.closest?.type === "npc" && this.closest.value.id === npc.id }));
     const foes = this.enemies.filter((enemy) => enemy.alive && this.isBossActive(enemy)).map((enemy) => ({ ...enemy, role: "enemy", interactable: this.lockedEnemy === enemy.key }));
+    for(const scene of this.events.scenes.values()) foes.push(...scene.actors);
     const player = { role: "player", x: this.player.x, z: this.player.z, yaw: this.player.yaw, speed: this.player.speed, attack: this.player.attack, shielded: this.player.shieldUntil > this.elapsed, color: this.job.color, job: this.job.id, jobColor: this.job.id === "mage" ? "#6256a5" : this.job.id === "ranger" ? "#547a50" : this.job.id === "shadow" ? "#64415f" : this.job.id === "spellknight" ? "#3d7a84" : "#a25d48", skin: ({ dawn: "#d2a779", olive: "#b9865e", ember: "#865a49", moon: "#e2c1a7" })[this.save.appearance] || "#d2a779", equipped: {...this.save.equipment,...this.save.workshop.equipped} };
     player.empowered = this.player.empowerUntil > this.elapsed;
     player.stride = this.player.stride;
@@ -1876,7 +1890,7 @@ export class RPGGame {
       const offset = direction * regionLength;
       terrainBands.push({ zone: neighbor.zone, offset, world: neighbor });
     }
-    this.renderer.render({ camera, zone: scene, terrainBands, restored: this.save.crystals.length, sprites: [...markers,...(this.save.workshop.pins||[]).filter(p=>p.zone===this.zoneIndex).map(p=>({...p,kind:"pin",role:"marker",color:"#ff9471"})),...Object.values(this.followers||{}), ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.alchemyPower("vision") ? .5 : this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
+    this.renderer.render({ camera, zone: scene, terrainBands, worldEvents:this.events.states, restored: this.save.crystals.length, sprites: [...markers,...(this.save.workshop.pins||[]).filter(p=>p.zone===this.zoneIndex).map(p=>({...p,kind:"pin",role:"marker",color:"#ff9471"})),...Object.values(this.followers||{}), ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.alchemyPower("vision") ? .5 : this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
   }
 
   minimap(ctx, width, height, objective = null) {
@@ -1887,6 +1901,9 @@ export class RPGGame {
     ctx.strokeStyle = "rgba(229,215,171,.28)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -radius); ctx.lineTo(0, radius); ctx.stroke();
     for (const npc of this.npcs) { ctx.fillStyle = "#dfc385"; ctx.beginPath(); ctx.arc(npc.x / 100 * width, npc.z / 100 * height, 2.6, 0, 7); ctx.fill(); }
     for (const enemy of this.enemies) if (enemy.alive && this.isBossActive(enemy)) { ctx.fillStyle = enemy.boss ? "#e87778" : "#d18478"; ctx.beginPath(); ctx.arc(enemy.x / 100 * width, enemy.z / 100 * height, enemy.boss ? 3.3 : 2, 0, 7); ctx.fill(); }
+    for(const scene of this.events.scenes.values()) for(const actor of scene.actors) {
+      ctx.fillStyle="#ffb74d"; ctx.beginPath(); ctx.arc(actor.x/100*width,actor.z/100*height,2,0,7); ctx.fill();
+    }
     for (const item of this.interactables) if (this.canUseNode(item)) { ctx.fillStyle = item.color; ctx.beginPath(); ctx.arc(item.x / 100 * width, item.z / 100 * height, 2.8, 0, 7); ctx.fill(); }
     objective ||= this.objectivePosition();
     if (objective) { ctx.fillStyle = "#f5d481"; ctx.beginPath(); ctx.arc(objective.x / 100 * width, objective.z / 100 * height, 3.2, 0, 7); ctx.fill(); }

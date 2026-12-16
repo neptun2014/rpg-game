@@ -7,23 +7,21 @@
   <meta name="description" content="Realms of the Forgotten — a story-rich, browser-based 2D fantasy RPG." />
   <title>Realms of the Forgotten</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="styles.css?v=20261216-gear" />
-  <link rel="stylesheet" href="workshop.css?v=20261216-forge" />
-  <link rel="stylesheet" href="realm.css?v=20261216-smooth" />
-  <link rel="stylesheet" href="inventory.css?v=20261216-pixel" />
   <script type="importmap">
   { "imports": {
-    "app": "./main.js?v=20261216-light",
-    "./game/landscape.js": "./game/landscape.js?v=20261216-light",
-    "./game/actors.js": "./game/actors.js?v=20261216-light",
-    "./game/ground.js": "./game/ground.js?v=20261216-light",
+    "./game/landscape.js": "./game/landscape.js?v=20261216-events",
+    "./game/actors.js": "./game/actors.js?v=20261216-raid",
+    "./game/haven.js": "./game/haven.js?v=20261216-raid",
+    "./game/world-events.js": "./game/world-events.js?v=20261216-raid",
+    "./game/village.js": "./game/village.js?v=20261216-events",
+    "./game/ground.js": "./game/ground.js?v=20261216-fast",
     "./game/pixel.js": "./game/pixel.js?v=20261216-smooth",
     "./game/spells.js": "./game/spells.js?v=20261216-pixel",
     "./game/world.js?v=20261216-professions": "./game/world.js?v=20261216-pixel",
     "./game/renderer.js?v=20261216-gear": "./game/renderer.js?v=20261216-light",
-    "./game/game.js?v=20261216-gear": "./game/game.js?v=20261216-pixel",
-    "./game/ui.js?v=20261216-forge": "./game/ui.js?v=20261216-smooth",
-    "./game/navigation.js?v=20261216-professions": "./game/navigation.js?v=20261216-pixel",
+    "./game/game.js?v=20261216-gear": "./game/game.js?v=20261216-raid",
+    "./game/ui.js?v=20261216-forge": "./game/ui.js?v=20261216-events",
+    "./game/navigation.js?v=20261216-professions": "./game/navigation.js?v=20261216-events",
     "./game/attributes.js": "./game/attributes.js?v=20261216-gear",
     "./game/forge.js": "./game/forge.js?v=20261216-forge",
     "./game/alchemy.js?v=20261216-professions": "./game/alchemy.js?v=20261216-gear",
@@ -31,6 +29,67 @@
     "./game/lab.js?v=20261216-professions": "./game/lab.js?v=20261216-gear"
   } }
   </script>
+  <script>
+    // Start the module graph while HTML and styles load. A failed dependency
+    // stays failed in this document's module map, so retry in a fresh one once.
+    (async () => {
+      const url = new URL(location.href);
+      const secondAttempt = url.searchParams.has("_retry");
+      url.searchParams.delete("_retry");
+      const ready = new Promise(resolve => document.addEventListener("DOMContentLoaded", resolve, { once:true }));
+      let navigating = false;
+      function retry() {
+        if (navigating) return;
+        navigating = true;
+        const next = new URL(url);
+        next.searchParams.set("_retry", "1");
+        location.replace(next.href);
+      }
+      async function offerRetry(message) {
+        await ready;
+        const loading = document.getElementById("loading");
+        if (!loading) return;
+        const button = document.createElement("button");
+        button.className = "button button-primary";
+        button.textContent = "לנסות שוב";
+        button.onclick = () => location.replace(url.href);
+        loading.replaceChildren(message, button);
+      }
+      const timer = setTimeout(() => {
+        if (!secondAttempt && navigator.onLine) retry();
+        else offerRetry("הטעינה מתעכבת. אפשר להמתין או לנסות שוב.");
+      }, 15000);
+      let app;
+      try {
+        [app] = await Promise.all([import("./main.js?v=20261216-start"), ready]);
+      } catch (error) {
+        console.error(error);
+        if (!secondAttempt && navigator.onLine && error instanceof TypeError) retry();
+        else offerRetry("לא הצלחנו לטעון את קובצי המשחק. בדקו את החיבור.");
+        return;
+      } finally {
+        clearTimeout(timer);
+      }
+      if (navigating) return;
+      if (secondAttempt) history.replaceState(history.state, "", url.href);
+      try { await app.init(); }
+      catch (error) {
+        console.error(error);
+        offerRetry("לא ניתן להפעיל את המשחק · " + error.message);
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=20261216-gear" />
+  <link rel="stylesheet" href="workshop.css?v=20261216-forge" />
+  <link rel="stylesheet" href="realm.css?v=20261216-events" />
+  <link rel="stylesheet" href="inventory.css?v=20261216-pixel" />
+  <link rel="modulepreload" href="./game/game.js?v=20261216-raid" />
+  <link rel="modulepreload" href="./game/ui.js?v=20261216-events" />
+  <link rel="modulepreload" href="./game/renderer.js?v=20261216-light" />
+  <link rel="modulepreload" href="./game/content.js?v=20261216-professions" />
+  <link rel="modulepreload" href="./game/world.js?v=20261216-pixel" />
+  <link rel="modulepreload" href="./game/workshop.js?v=20261216-forge" />
+  <link rel="modulepreload" href="./game/landscape.js?v=20261216-events" />
 </head>
 <body>
   <main id="game-root" aria-label="Realms of the Forgotten">
@@ -129,9 +188,5 @@
 
     <section id="overlay" class="overlay hidden" role="dialog" aria-modal="true"><div id="overlay-content" class="overlay-panel"></div></section>
   </main>
-  <script type="module">
-    import { init } from "app";
-    init().catch((error) => { document.querySelector("#loading").textContent = `Could not start the game: ${error.message}`; console.error(error); });
-  </script>
 </body>
 </html>

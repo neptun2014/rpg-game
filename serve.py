@@ -1,7 +1,6 @@
 """Minimal static file server for the SPA.
 
-Serves the web/ directory with correct MIME types for ES modules and
-disables caching so edits show up immediately.
+Serves the web/ directory with correct MIME types for ES modules.
 """
 from __future__ import annotations
 
@@ -11,7 +10,14 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 
+class AppServer(ThreadingHTTPServer):
+    # A cold start can queue a burst of module and stylesheet requests.
+    request_queue_size = 64
+
+
 class AppHandler(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    timeout = 10
     extensions_map = {
         **SimpleHTTPRequestHandler.extensions_map,
         ".js": "text/javascript",
@@ -21,8 +27,15 @@ class AppHandler(SimpleHTTPRequestHandler):
     }
 
     def end_headers(self):
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", "no-cache")
         super().end_headers()
+
+    def handle(self):
+        try:
+            super().handle()
+        except ConnectionError:
+            # The tab closed or navigated away during a transfer.
+            self.close_connection = True
 
     def log_message(self, *args):  # keep test output quiet
         pass
@@ -30,7 +43,7 @@ class AppHandler(SimpleHTTPRequestHandler):
 
 def make_server(directory: str, port: int) -> ThreadingHTTPServer:
     handler = partial(AppHandler, directory=directory)
-    return ThreadingHTTPServer(("127.0.0.1", port), handler)
+    return AppServer(("127.0.0.1", port), handler)
 
 
 def main() -> None:
