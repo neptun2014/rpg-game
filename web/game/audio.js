@@ -196,6 +196,10 @@ export class GameAudio {
     const noise = (duration, volume, cutoff, type = "bandpass") => this.noise(t, duration, volume, this.effects, type, cutoff);
     const notes = (frequencies, delay, v, type = "sine") => frequencies.forEach((f, i) => tone(f, .28, v, type, delay * i));
     switch (name) {
+      case "forge": noise(.09,.14,2410); notes([475,945,1410],.034,.095,"triangle"); break;
+      case "distill": tone(340,.14,.08,"sine",0,740); notes([660,880,990],.065,.063); break;
+      case "inscribe": notes([277,415,554,830],.09,.095); break;
+      case "compose": notes([392,494,587,784],.035,.09,"triangle"); break;
       case "swing": noise(.13, .16, 1040); tone(245, .12, .06, "triangle", 0, 100); break;
       case "strike": noise(.11, .25, 1620); tone(146, .17, .18, "triangle", 0, 66); break;
       case "spell-hit": noise(.12, .15, 2100); tone(329, .20, .12, "sine", 0, 110); break;

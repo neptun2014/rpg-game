@@ -5,9 +5,9 @@ import {ability,active,itemDetails,describe,potionStats} from "./details.js";
 import {knownTraits} from "./alchemy.js?v=20261216-workshop";
 import {names} from "./attributes.js";
 import { workshop, workAction, bindWork } from "./workshop.js";
-import { campaignById, campaigns, classUpgrades, enemies, jobs, itemNames, maxPerkRank, rarity, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillCosts, zones } from "./content.js?v=20261214-economy-alchemy";
-import { regionHalf, regionLength } from "./world.js?v=20261214-economy-alchemy";
-import { audioDefaults } from "./audio.js";
+import { campaignById, campaigns, classUpgrades, enemies, jobs, itemNames, maxPerkRank, rarity, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillCosts, zones } from "./content.js?v=20261216-workshop";
+import { regionHalf, regionLength } from "./world.js?v=20261216-workshop";
+import { audioDefaults } from "./audio.js?v=20261216-workshop";
 import { ingredients, potions } from "./alchemy.js?v=20261216-workshop";
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -268,7 +268,7 @@ export class GameUI {
     $("#time-label").textContent = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`; $("#day-label").textContent = this.tr("day", { num: String(state.day).padStart(2, "0") });
     if(this.cb.game)$("#weather-label").textContent=sky(this.cb.game).climate[1];
     const hotbar = $("#hotbar"), skillIds = state.skills || this.cb.game?.currentSkills() || skillsByJob[hero.job] || skillsByJob.warrior;
-    const loadoutKey = JSON.stringify([this.lang, ...skillIds]);
+    const loadoutKey = JSON.stringify([this.lang,hero.slot,hero.createdAt, ...skillIds]);
     if (hotbar.dataset.loadout !== loadoutKey) {
       hotbar.dataset.job = hero.job; hotbar.dataset.loadout = loadoutKey;
       hotbar.classList.toggle("expanded", skillIds.length > 5);
@@ -638,10 +638,10 @@ export class GameUI {
       const alchemyGoods = stock.map(id => {
         const material = ingredients.find(entry => entry.id === id), potion = potions.find(entry => entry.id === id);
         const name = material ? this.localized(material.name) : potion ? this.localized(potion.name) : id === "recipe-scroll" ? (he ? "מגילת מתכון" : "Recipe scroll") : (he ? "שדרוג מזקקה" : "Alembic upgrade");
-        const desc = material ? `${he ? "מרכיב · אזור" : "Ingredient · region"} ${material.zone + 1}` : potion ? this.localizedEffect(potion.effect) : id === "recipe-scroll" ? (he ? "פותחת מתכון אקראי שלא התגלה" : "Unlocks a random undiscovered recipe") : (he ? `רמה ${game.save.alchemy.stationTier}/2 · איכות וחיסכון בחומרים` : `Tier ${game.save.alchemy.stationTier}/2 · quality and material efficiency`);
+        const desc = material ? `${he ? "מרכיב · אזור" : "Ingredient · region"} ${material.zone + 1}` : potion ? this.localizedEffect(potion.effect) : id === "recipe-scroll" ? (he ? "פותחת מתכון אקראי שלא התגלה" : "Unlocks a random undiscovered recipe") : (he ? `רמה ${game.save.alchemy.stationTier}/3 · איכות וחיסכון בחומרים` : `Tier ${game.save.alchemy.stationTier}/3 · quality and material efficiency`);
         const base = material ? material.value * 3 : potion ? potion.value * 2 : id === "alembic-upgrade" ? 210 + game.save.alchemy.stationTier * 120 : 220, cost = Math.max(1, Math.round(base * (1 - discount)));
         const remaining = game.save.merchantStock[`${npcId}:${id}`] ?? ({ apothecary: { moonleaf: 4, dewcap: 3, sunpetal: 2, "healing-draught": 3 }, trader: { glimmerdust: 3, briarberry: 2, "mana-tide": 2 }, blacksmith: { stonehusk: 3, "bastion-brew": 1 }, alchemist: { echopearl: 2, shardbloom: 2, "arcane-oil": 1, "recipe-scroll": 1, "alembic-upgrade": 1 } })[npcId]?.[id] ?? 0;
-        const unavailable = remaining <= 0 || game.save.gold < cost || id === "recipe-scroll" && game.save.alchemy.recipes.length >= potions.length || id === "alembic-upgrade" && game.save.alchemy.stationTier >= 2;
+        const unavailable = remaining <= 0 || game.save.gold < cost || id === "recipe-scroll" && game.save.alchemy.recipes.length >= potions.length || id === "alembic-upgrade" && game.save.alchemy.stationTier >= 3;
         return `<article class="shop-row"><span class="shop-icon">${potion ? "⚗" : "✦"}</span><span><strong>${safe(name)}</strong><small>${safe(desc)} · ${he ? `מלאי ${remaining}` : `Stock ${remaining}`}</small></span><small>${cost} ◈</small><button data-action="buy-good" data-value="${npcId}|${id}" ${unavailable ? "disabled" : ""}>${this.tr("buy")}</button></article>`;
       }).join("");
       rows = oldGoods + alchemyGoods;

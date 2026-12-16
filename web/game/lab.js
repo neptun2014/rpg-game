@@ -51,5 +51,5 @@ export function labView(c){
  ${select("ingredient",t("מרכיב","Ingredient"),[["","—"],...ingredients.map(i=>[i.id,i.name[g.lang()]])],d.ingredient)}
  ${select("minimum",t("איכות מזערית","Min quality"),[0,1,1.2,1.4].map(x=>[x,x*100+"%"]),d.minimum)}
  ${select("price",t("מחיר מזערי","Min price"),[0,10,25,50,75].map(x=>[x,x+" ◈"]),d.price)}</div>
- ${filtered.map(x=>`<details><summary>${esc(title(x,l))} · ${x.sale} ◈</summary>${detail(x)}${btn("repeat",t("שחזור רכיבים","Recall ingredients"),x.id)}</details>`).join("")}</details>`;
+ ${filtered.map(x=>`<details><summary>${esc(title(x,l))} · ${x.sale} ◈</summary>${detail(x)}${x.classic?t("ערבוב בסיסי","Classic mix"):""} ${btn("repeat",t("שחזור רכיבים","Recall ingredients"),x.id)}</details>`).join("")}</details>`;
 }

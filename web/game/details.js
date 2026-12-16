@@ -1,3 +1,4 @@
+import {pathBonus} from "./paths.js";
 import {names,fmt,protection} from "./attributes.js";
 import {skills,perkValues,classUpgrades} from "./content.js?v=20261216-workshop";
 import {material,potions} from "./alchemy.js?v=20261216-workshop";
@@ -22,7 +23,7 @@ export function itemDetails(g,id){
    shard:"2 ◆ + 1 ⬡ · 9 ◈",ore:"1 ⬡ + 2 ◆ · 6 ◈",mote:"4 ◈",relic:"15 ◈",herb:"3 ◈"}[id]||"";
 }
 export function ability(g,id){
- const s=skills[id],he=g.lang()==="he",out=[];
+ const s=g.skill(id),he=g.lang()==="he",out=[];
  const add=(label,en,n)=>{if(n)out.push((he?label:en)+" "+n);};
  add("מאנה","MP",g.manaCost(s));add("טעינה","Cooldown",+g.abilityCooldown(s).toFixed(2)+"s");
  add("נזק בסיס","Base",s.damage);add("טווח","Range",s.range&&g.skillRange(id,s));
@@ -65,11 +66,11 @@ export function sheet(c,ui){
  <p>${t("מכה בסיסית","Basic hit")} ${g.baseHit()} <bdi>(24 + ${+(1.35*s.level).toFixed(2)} + ${+(g.bonus("damage")+(g.legacy("weapon")?12:0)).toFixed(2)}) × ${j.damage} × ${1+g.perkBonus("mastery")}</bdi></p>
  <p>${stats({crit:g.criticalChance(),defense:1-protection(g),fireResist:1-protection(g,"fire"),iceResist:1-protection(g,"ice"),lightningResist:1-protection(g,"lightning")})} · ×1.6 ✦</p>
  <p>${t("הליכה","Walk")} ${+((j.speed+g.perkBonus("agility"))*(1+g.bonus("speed")+g.alchemyPower("speed"))).toFixed(2)}/s · ${t("מכות","Hits")} ${+((1+g.bonus("rate"))/.58).toFixed(2)}/s</p>
- ${passive}</article>
+ ${passive}<p>${t("התמחות","Path")} · ${stats(pathBonus(s))||"—"}</p></article>
  <article><h3>${t("השפעות","Effects")}</h3>
  ${active(g).map(e=>`<p>${esc(e.note)} · ${esc(e.text)} ${e.muted?"↓":""}</p>`).join("")}
  <small>${t("באותה השפעה פועל הערך הגבוה בלבד. ערך חלש יותר ממתין עד שהחזק פג. הגנת שיקויים מוגבלת ל־80%.","Only the strongest of a kind applies. Weaker effects resume if still active. Potion defense caps at 80%.")}</small>
  <h3>${t("מקורות ציוד","Equipment sources")}</h3>${g.gear.sources.map(x=>`<small>${esc(x.item)} · ${stats(x.stats)}</small>`).join("")}
  <p>Σ ${stats(g.gear.total)}</p></article></div>
- ${g.currentSkills().filter(id=>skills[id]).map(id=>`<details><summary>${esc(skills[id].name[g.lang()])}</summary>${ability(g,id)}</details>`).join("")}`;
+ ${g.currentSkills().filter(id=>g.skill(id)).map(id=>`<details><summary>${esc(g.skill(id).name[g.lang()])}</summary>${ability(g,id)}</details>`).join("")}`;
 }

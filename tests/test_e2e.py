@@ -188,3 +188,38 @@ def test_all_workshop_tabs_and_map(server_url, page):
     page.locator("button[data-map-id]").first.click(timeout=5000)
     assert page.evaluate("__GAME.current.save.workshop.pins.length") == 1
     assert not errors, errors
+
+def test_touch_hebrew_and_old_save(server_url, browser):
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True,
+                              is_mobile=True, user_agent="Mozilla/5.0 (Linux; Android 13) Mobile")
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(server_url)
+    _wait_ready(page)
+    page.locator("#new-game").tap(timeout=6000)
+    page.locator("#begin-game").tap(timeout=6000)
+    page.locator("#inventory-button").tap(timeout=6000)
+    page.locator('[data-value="forge"]').first.tap(timeout=6000)
+    page.locator('nav [data-value="sheet"]').tap(timeout=6000)
+    expect(page.locator(".work")).to_contain_text("מאנה")
+    page.set_viewport_size({"width": 844, "height": 390})
+    page.locator('nav [data-value="archive"]').tap(timeout=6000)
+    assert page.evaluate("__GAME.ui.currentPanel.tab") == "archive"
+    page.evaluate("""() => {
+        const key='realms-forgotten-saves-v1', saves=JSON.parse(localStorage.getItem(key));
+        const s=saves[0]; delete s.workshop; s.version=5; s.gold=452;
+        s.alchemy.recipes=['wildheart']; s.inventory.ore=9;
+        s.equipment.weapon='Dawnwood blade'; s.questCompleted=['arrival'];
+        localStorage.setItem(key,JSON.stringify(saves));
+    }""")
+    page.reload()
+    _wait_ready(page)
+    page.locator("#continue-game").tap(timeout=6000)
+    saved = page.evaluate("__GAME.current.save")
+    assert saved["version"] == 6 and saved["gold"] == 452 and saved["inventory"]["ore"] == 9
+    assert saved["alchemy"]["recipes"] == ["wildheart"]
+    assert saved["equipment"]["weapon"] == "Dawnwood blade"
+    assert saved["questCompleted"] == ["arrival"] and saved["workshop"]["items"] == []
+    assert not errors, errors
+    ctx.close()

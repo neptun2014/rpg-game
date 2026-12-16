@@ -783,7 +783,7 @@ export function createRenderer(canvas, quality = "high") {
     const layers = [
       ...ordered.filter((item) => item.mesh.type !== "path").map((item) => ({ z: item.position[2], order: 0, type: "static", item })),
       ...(scene.objective ? [{ z: scene.objective.z, order: 1, type: "objective", item: scene.objective }] : []),
-      ...sprites.map((item) => ({ z: item.z, order: 2, type: "sprite", item })),
+      ...sprites.filter(item=>Math.abs(item.x-focusX)<width/(2*scale)+9&&Math.abs(item.z-focusZ)<height/(2*scale)+9).map((item) => ({ z: item.z, order: 2, type: "sprite", item })),
     ].sort((a, b) => a.z - b.z || a.order - b.order);
     for (const layer of layers) {
       if (layer.type === "static") drawStatic(layer.item, scale, clock);

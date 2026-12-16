@@ -186,3 +186,49 @@ test("discoveries persist after sales, legacy is one-shot",()=>{
  s.campaignSwitchUnlocked=true;w.vaults={2:{clears:2}};w.guilds={0:5};
  assert.ok(legacy(g));assert.ok(!legacy(g));assert.equal(s.inventory["metal:31"],4);
 });
+
+import {switchCampaignSave} from "../web/game/game.js";
+import {jobs} from "../web/game/content.js";
+test("progress and custom hotbar survive switching campaigns",()=>{
+ const g=hero(),s=g.save;
+ assert.ok(spellAction(g,spellDefaults,"saveSpell"));g.equipSkill("custom1",1);
+ s.campaignSwitchUnlocked=true;s.workshop.pins=[{zone:0,x:1,z:1}];
+ const next=switchCampaignSave(s,"lantern");assert.ok(next);
+ const copy=new RPGGame(g.renderer,structuredClone(next));
+ assert.equal(copy.skill( "custom1").range,12);assert.equal(copy.currentSkills()[1],"custom1");
+ assert.deepEqual(copy.save.workshop,s.workshop);
+});
+test("all jobs, paths, spells, biomes and minimum resource actions",()=>{
+ const renderer=hero().renderer;
+ for(const job of jobs){
+   const g=new RPGGame(renderer,newSave("E",job.id));
+   g.save.level=3;g.save.gold=500;
+   assert.ok(pathAction(g,"path","1"));assert.ok(pathAction(g,"path","2"));
+   assert.ok(g.bonus("spell")>0);
+   for(let zone=0;zone<7;zone++){
+     g.setZone(zone,0);
+     for(let i=0;i<8;i++)g.update(.05,{right:true});
+     assert.ok(Number.isFinite(g.save.hp)&&Number.isFinite(g.save.mp)&&Number.isFinite(g.player.x));
+   }
+ }
+});
+test("all custom spell combinations resolve against training actors",()=>{
+ const g=hero();const s=g.save;g.player.yaw=-Math.PI/2;
+ for(let element=0;element<10;element++)for(let form=0;form<7;form++)for(let move=0;move<6;move++){
+   const p=design({...spellDefaults,element,form,move});
+   g.custom.custom1=p;s.skillLoadout[0]="custom1";s.mp=100;g.cooldowns[0]=0;
+   g.cast(0);g.moveEffects(8);
+   assert.equal(s.mp,100-g.manaCost(p));assert.equal(s.kills,0);
+   assert.ok(!g.effects.some(e=>e.kind==="projectile"));
+ }
+});
+test("ordinary and advanced brews both persist; all basic recipes remain reachable",()=>{
+ const g=hero(),s=g.save,found=new Set();
+ for(const a of ingredients)for(const b of ingredients)if(a!==b){
+   const r=blend(s.alchemy,[a.id,b.id]);if(r.effects.length)found.add(r.effects[0].id);
+ }
+ assert.equal(found.size,20);
+ Object.assign(g.player,{x:19,z:2});g.addItem("ingredient:moonleaf");g.addItem("ingredient:dewcap");
+ assert.ok(g.brewPotion(["moonleaf","dewcap"]));assert.equal(s.workshop.journal.length,1);
+ assert.ok(!g.brewPotion(["moonleaf","dewcap"]));
+});

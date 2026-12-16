@@ -4,7 +4,7 @@ import {homestead} from "./home.js";
 import {deposits} from "./resources.js";
 import {guilds} from "./guilds.js";
 import {altars} from "./runes.js";
-import { campaignById, enemies, npcs, questFieldwork, siegeBoss, waterwheel, zones } from "./content.js?v=20261214-economy-alchemy";
+import { campaignById, enemies, npcs, questFieldwork, siegeBoss, waterwheel, zones } from "./content.js?v=20261216-workshop";
 
 export const regionLength = 96;
 export const regionHalf = regionLength / 2;

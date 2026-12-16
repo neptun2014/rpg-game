@@ -9,6 +9,13 @@ const schools={
  shadow:["צל חומק|Mistwalker","ניב לילי|Nightfang"],ranger:["סייר יער|Pathfinder","עין נץ|Hawkeye"],
  spellknight:["חותם אור|Light seal","להב סערה|Stormblade"]
 };
+const passives={
+ warrior:[{hp:24},{damage:5}],mage:[{mp:20},{flow:1.2}],ranger:[{speed:.08},{rate:.14}],
+ shadow:[{recovery:.16},{crit:.055}],spellknight:[{guard:1.5},{pulse:12}]
+};
+const noBonus={};
+for(const [,offense] of Object.values(passives))offense.spell=.12;
+export function pathBonus(s){return passives[s.job]?.[s.workshop.path-1]||noBonus;}
 export function refund(g){
  const s=g.save;
  let sum=0;
@@ -41,12 +48,12 @@ export function pathAction(g,op,v){
  }else return false;
  g.cooldowns=g.currentSkills().map(id=>g.remainingCooldown(id));g.refreshGear();return true;
 }
-export function pathView({s,g,w,l,t,btn,esc}){
+export function pathView({s,g,w,l,t,btn,esc,stats}){
  const free=safeCamp(g);
  return `<p>${t("מחוץ לקרב בלבד · 6 שניות ללא פגיעה ומרחק 9 מאויבים","Outside combat · 6 seconds without hits and 9 units from enemies")}</p>
  <div class="work-grid"><article><h3>${g.job.name[g.lang()]} · ${t("מדרגה 2","Level 2+")}</h3>
  ${schools[s.job].map((name,i)=>`<p>${btn("path",(w.path===i+1?"✓ ":"")+name.split("|")[l]+" · "+(w.path?65:0)+" ◈",i+1,free&&s.level>=2&&w.path!==i+1)}
- ${i?t("נזק יכולת +12%. פגיעת יכולת מאטה ב־20% לשתי שניות.","Skill damage +12%. Skill hits slow by 20% for 2s."):t("נזק נכנס −10%. חסימה משיבה 8 מאנה.","Incoming damage −10%. Block restores 8 MP.")}</p>`).join("")}
+ ${stats(passives[s.job][i])} · ${i?t("פגיעת יכולת מאטה ב־20% לשתי שניות.","Skill hits slow by 20% for 2s."):t("נזק נכנס −10%. חסימה משיבה 8 מאנה.","Incoming damage −10%. Block restores 8 MP.")}</p>`).join("")}
  <details><summary>${t("איפוס מיומנויות וכוחות","Reset passives & powers")} · +${refund(g)} ✦</summary>
  ${btn("reset",t("אישור איפוס","Confirm reset")+" · "+(50+s.level*5)+" ◈","",free&&refund(g)>0)}</details></article>
  <article><h3>${t("ציוד ויכולות","Loadouts")}</h3>

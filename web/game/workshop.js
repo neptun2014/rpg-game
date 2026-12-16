@@ -145,7 +145,7 @@ export function workAction(ui,op,v){
    ok=forge(g,d,d.earned,op==="quick");if(ok){tab="gear";d.earned=null;}
  }else {ok=changeGear(g,op,v,d);if(ok&&op==="replace"){tab="gear";g.draft=null;}}
  if(!ok)ui.toast(t("אין מספיק משאבים או שהפעולה אינה זמינה","Missing resources or action unavailable"),"warning");
- else if(!["go","tap","energy","cancel","trial"].includes(op)){g.autosave();g.emitHud();g.audioCue("reward");}
+ else if(!["go","tap","energy","cancel","trial"].includes(op)){g.autosave();g.emitHud();g.audioCue(({quick:"forge",make:"forge",refine:"forge",batch:"distill",inscribe:"inscribe",saveSpell:"compose"})[op]||"reward");}
  const panel=document.querySelector("#overlay-content"),top=panel.scrollTop;
  const preserve=ui.currentPanel?.tab===tab&&!["trial","finish","cancel","edit","plan"].includes(op);
  ui.openPanel("work",{tab});panel.scrollTop=preserve?top:0;

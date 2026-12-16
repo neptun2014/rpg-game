@@ -3,16 +3,16 @@ import {vaultOpen,clearVault} from "./vaults.js";
 import {milestone,recruit,updateFriends} from "./friends.js";
 import {atHome} from "./home.js";
 import {sky,updateSky} from "./sky.js";
-import {reaction,caravan} from "./paths.js";
+import {reaction,caravan,pathBonus} from "./paths.js";
 import {track} from "./guilds.js";
 import {castDesign,savedSpells} from "./spells.js";
 import {gather} from "./resources.js";
 import { wear } from "./forge.js";
 import { migrate, equipment, strongest, protection } from "./attributes.js";
-import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261214-economy-alchemy";
+import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261216-workshop";
 import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261216-workshop";
-import { GameAudio } from "./audio.js";
-import { ingredients, matchPotion, potions } from "./alchemy.js?v=20261216-workshop";
+import { GameAudio } from "./audio.js?v=20261216-workshop";
+import { ingredients, potions, blend } from "./alchemy.js?v=20261216-workshop";
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -207,7 +207,7 @@ export class RPGGame {
     if (walking) this.player.y += aboveGround;
     this.save.x = this.player.x;
     this.save.z = this.player.z;
-    this.createWorldPickups(); this.effects = []; this.lastConflictAt = -Infinity; this.retuneMusic(); this.emit({ type: "zone", zone: this.zoneIndex, name: zones[this.zoneIndex].name });
+    this.createWorldPickups(); this.followers={}; updateSky(this); this.effects = []; this.lastConflictAt = -Infinity; this.retuneMusic(); this.emit({ type: "zone", zone: this.zoneIndex, name: zones[this.zoneIndex].name });
     this.emitHud(); this.autosave();
   }
 
@@ -384,7 +384,7 @@ export class RPGGame {
   }
 
   currentTarget() {
-    const foes = this.enemies.filter((enemy) => enemy.alive && this.isBossActive(enemy));
+    const foes = this.enemies.filter((enemy) => enemy.alive && (!enemy.dummy||this.near(enemy,this.player,5)) && this.isBossActive(enemy));
     if (!foes.length) return null;
     const lock = this.lockedEnemy && foes.find((e) => e.key === this.lockedEnemy);
     const candidate = lock || foes.reduce((best, item) => distance(item, this.player) < distance(best, this.player) ? item : best, foes[0]);
@@ -607,6 +607,11 @@ export class RPGGame {
     const phase = health <= .27 ? 3 : health <= .63 ? 2 : 1;
     if (phase <= enemy.phase) return;
     enemy.phase = phase;
+    if(enemy.id==="gale")enemy.cooldown=.15;
+    if(enemy.id==="oracle")enemy.hp=Math.min(enemy.maxHp,enemy.hp+Math.round(enemy.maxHp*.035));
+    if(enemy.id==="mordrak")enemy.speed*=1.12;
+    if(enemy.id==="delveguard")enemy.frozen=0;
+    this.spawnRing(enemy.x,enemy.z,enemy.color);this.audioCue("danger");
     this.toast(this.lang() === "he" ? `${enemy.name.he} · שלב ${phase}` : `${enemy.name.en} · Phase ${phase}`, "warning");
     this.addShake(.35);
   }
@@ -1364,7 +1369,7 @@ export class RPGGame {
     if (enemy.id === "ash-engine" && this.save.choice === "forge-pact") damage *= 1.25;
     damage*=reaction(this,enemy,skillId);
     if(skillId&&enemy.element===sky(this).boost)damage*=1.15;
-    if(skillId&&this.save.workshop.path===2){enemy.pathSlow=this.elapsed+2;damage*=1.12;}
+    if(skillId&&this.save.workshop.path===2)enemy.pathSlow=this.elapsed+2;
     if (kind === "melee") damage *= 1 + this.perkBonus("warrior-blade");
     damage *= 1 + this.alchemyPower("strength") + this.alchemyPower("frenzy") + (skillId ? this.bonus("spell") + this.alchemyPower("spellPower") + this.alchemyPower("focus") : 0);
     if (this.player.counterUntil > this.elapsed) {
@@ -1563,7 +1568,7 @@ export class RPGGame {
   addItem(key, amount = 1, rarityId) { this.save.inventory[key] = (this.save.inventory[key] || 0) + amount; if (rarityId) this.save.inventory[`rarity:${key}`] = rarityId; }
 
   alchemyPower(effect) { return strongest(this.save,effect); }
-  bonus(key) { return this.gear.total[key] || 0; }
+  bonus(key) { return (this.gear.total[key]||0)+(pathBonus(this.save)[key]||0); }
   refreshGear() {
     this.gear = equipment(this.save);
     this.save.hp=Math.min(this.save.hp,this.maxHp());
@@ -1586,8 +1591,12 @@ export class RPGGame {
     for (const item of found) this.save.inventory[`ingredient:${item.id}`]--;
     const properties = [...new Set(found.flatMap(item => item.traits))];
     for (const trait of properties) if (!state.knownTraits.includes(trait)) state.knownTraits.push(trait);
-    const recipe = matchPotion(properties, ids.slice().sort().join("|"));
+    const result=blend(state,ids);
+    const recipe=potions.find(p=>p.id===result.effects[0]?.id);
+    const log={...result,id:++this.save.workshop.serial,name:recipe?.name[this.lang()]||"",classic:true};
+    this.save.workshop.journal.unshift(log);
     if (!recipe) {
+      log.sale=2;
       const fallback = "unstable-mixture"; this.addItem(`potion:${fallback}`, 1);
       this.gainAlchemyXp(12); this.toast(this.lang() === "he" ? "הניסוי יצר תערובת לא יציבה · אפשר למכור אותה" : "The experiment made an unstable mixture · it can be sold", "warning");
       this.autosave(); this.emitHud(); return fallback;
@@ -1596,8 +1605,9 @@ export class RPGGame {
     const newDiscovery = !state.recipes.includes(recipe.id);
     if (newDiscovery) state.recipes.push(recipe.id);
     const quality = Math.min(1.6, 1 + Math.max(0, state.level - 1) * .035 + state.stationTier * .08 + Math.max(0, found.reduce((sum, item) => sum + item.rarity, 0) - found.length) * .06);
+    Object.assign(log,{quality,sale:Math.floor(recipe.value*.4),effects:[{id:recipe.id,effect:recipe.effect,power:recipe.power*quality*(1+(state.level-1)*.025),duration:recipe.duration*quality}]});
     this.save.inventory[`quality:potion:${recipe.id}`] = Math.max(this.save.inventory[`quality:potion:${recipe.id}`] || 1, quality);
-    if (state.level >= 4 && state.xp % 5 === 0) this.addItem(`ingredient:${[...found].sort((a,b)=>a.value-b.value)[0].id}`, 1);
+    if (state.level >= 4 && ids.length>=3 && state.xp % 5 === 0) this.addItem(`ingredient:${[...found].sort((a,b)=>a.value-b.value)[0].id}`, 1);
     this.gainAlchemyXp(24 + (newDiscovery ? 26 : 0));
     this.progressSide("brew", recipe.id);
     this.toast(this.lang() === "he" ? `${newDiscovery ? "מתכון חדש התגלה" : "השיקוי הוכן"} · ${recipe.name.he} · איכות ${Math.round(quality * 100)}%` : `${newDiscovery ? "New recipe discovered" : "Potion brewed"} · ${recipe.name.en} · ${Math.round(quality * 100)}%`, "reward");
@@ -1612,7 +1622,7 @@ export class RPGGame {
     const power = recipe.power * scale;
     this.applyElixir({effect:recipe.effect,power,duration:recipe.duration*quality},id);
     if ((this.save.inventory[key] || 0) <= 0) delete this.save.inventory[qualityKey];
-    this.emitFloat(recipe.effect === "heal" ? `+${Math.round(power)}` : "✦", recipe.effect === "heal" ? "heal" : "reward");
+    if(recipe.effect!=="heal")this.emitFloat("✦","reward");
     this.toast(this.lang() === "he" ? `השתמשת ב${recipe.name.he}` : `Used ${recipe.name.en}`, "reward"); this.emitHud(); this.autosave(); return true;
   }
   applyElixir({effect,power,duration},source) {
@@ -1633,7 +1643,8 @@ export class RPGGame {
     const item = ingredients.find(entry => entry.id === itemId), potion = potions.find(entry => entry.id === itemId);
     if (!stock[itemId]) return false;
     const stockCount = this.save.merchantStock[`${npcId}:${itemId}`] ?? stock[itemId];
-    if (!stockCount || (!item && !potion && itemId !== "recipe-scroll" && itemId !== "alembic-upgrade") || itemId === "alembic-upgrade" && this.save.alchemy.stationTier >= 2) return false;
+    if (itemId==="recipe-scroll"&&potions.every(p=>this.save.alchemy.recipes.includes(p.id)))return false;
+    if (!stockCount || (!item && !potion && itemId !== "recipe-scroll" && itemId !== "alembic-upgrade") || itemId === "alembic-upgrade" && this.save.alchemy.stationTier >= 3) return false;
     const baseCost = item ? item.value * 3 : potion ? potion.value * 2 : itemId === "alembic-upgrade" ? 210 + this.save.alchemy.stationTier * 120 : 220;
     const discount = this.merchantDiscount(npcId);
     const cost = Math.max(1, Math.round(baseCost * (1 - discount)));
@@ -1824,8 +1835,11 @@ export class RPGGame {
     }
     const chest = this.chest && !this.chest.opened ? [{ role: "chest", x: this.chest.x, z: this.chest.z }] : [];
     const pointKey = (x, z) => `${x.toFixed(2)}:${z.toFixed(2)}`;
-    const markerKeys = new Set(this.world.interactables.map((node) => pointKey(node.x, node.z)));
-    const drawables = this.world.drawables.filter((item) => !markerKeys.has(pointKey(item.position[0], item.position[2])));
+    if(!this.world.staticArt){
+      const markerKeys=new Set(this.world.interactables.map(n=>pointKey(n.x,n.z)));
+      this.world.staticArt=this.world.drawables.filter(item=>!markerKeys.has(pointKey(item.position[0],item.position[2])));
+    }
+    const drawables = [...this.world.staticArt];
     const terrainBands = [{ zone: scene, offset: 0 }];
     for (const direction of [-1, 1]) {
       const index = this.zoneIndex + direction;

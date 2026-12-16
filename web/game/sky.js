@@ -40,6 +40,7 @@ export function skyAction(g,op){
  if(!safeCamp(g))return false;
  if(op==="wait"){
    w.clock+=45;
+   g.effects=g.effects.filter(e=>!e.hit&&e.kind!=="skillZone");
    for(const e of g.save.alchemy.activeEffects)e.remaining=Math.max(0,e.remaining-45);
    for(const k of ["hasteUntil","manaFlowUntil","empowerUntil","counterUntil","shieldUntil","snaredUntil"])g.player[k]=0;
    g.refreshTraders();g.routine=null;
