@@ -1,3 +1,4 @@
+import {vaultOpen,clearVault} from "./vaults.js";
 import {milestone,recruit,updateFriends} from "./friends.js";
 import {atHome} from "./home.js";
 import {sky,updateSky} from "./sky.js";
@@ -227,6 +228,7 @@ export class RPGGame {
   }
 
   canUseNode(node) {
+    if(node.kind==="vault")return vaultOpen(this,node);
     if(node.kind==="friend")return !this.save.workshop.party?.[node.id];
     if (node.used) return false;
     if(node.kind==="resource")return !(this.save.workshop.harvest[node.id]>this.save.workshop.clock);
@@ -367,6 +369,7 @@ export class RPGGame {
     return true;
   }
   isBossActive(actor) {
+    if(actor.vault)return true;
     if (this.inFortressMission()) return false;
     if (!actor.boss) return true;
     const quest = this.currentQuest()?.id;
@@ -557,7 +560,7 @@ export class RPGGame {
         if (this.defeated) return;
         continue;
       }
-      const pattern = enemy.boss && enemy.phase > 1 ? bossPhaseAttacks[enemy.id] : enemyAttackPatterns[enemy.id];
+      const pattern = enemy.boss && enemy.phase > 1 ? bossPhaseAttacks[enemy.id] || ["burst","bolt","slam"] : enemyAttackPatterns[enemy.id];
       const attacks = pattern || ["strike", "cleave"];
       const attackCount = enemy.attackCount || 0;
       const style = attacks[attackCount % attacks.length];
@@ -940,6 +943,7 @@ export class RPGGame {
     if (entry.type === "npc") return entry.value.name[lang];
     if (entry.type === "chest") return lang === "he" ? "תיבת אוצר" : "Treasure cache";
     if(entry.value.kind==="resource")return lang==="he"?"איסוף משאבים":"Gather resources";
+    if(entry.value.kind==="vault")return entry.value.name[lang==="he"?0:1];
     if(entry.value.kind==="friend")return (lang==="he"?"צירוף · ":"Recruit · ")+entry.value.name[lang==="he"?0:1];
     if(entry.value.kind==="home")return lang==="he"?"בית הגפן":"Vine cottage";
     if(entry.value.kind==="guild")return entry.value.name[lang==="he"?0:1];
@@ -1042,6 +1046,7 @@ export class RPGGame {
 
   activate(item) {
     if(item.kind==="resource")return gather(this,item);
+    if(item.kind==="vault"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"vault"});return;}
     if(item.kind==="friend"){if(recruit(this,item)){this.trial=null;this.emit({type:"panel",panel:"work",tab:"party"});}return;}
     if(item.kind==="home"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"home"});return;}
     if(item.kind==="guild"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"guilds"});return;}
@@ -1387,6 +1392,7 @@ export class RPGGame {
   }
 
   killEnemy(enemy) {
+    if(enemy.vault)return clearVault(this,enemy);
     if (enemy.questEncounter) {
       enemy.alive = false;
       this.spawnBurst(enemy.x, enemy.z, enemy.color, 16);

@@ -524,6 +524,10 @@ export function createRenderer(canvas, quality = "high") {
         ellipse(0,.08,.25,.17,"#fff7d6");
       }
       for(const k of [-1,1])ellipse(.16*k,sprite.ally?-.56:-.13,.046,.075,"#16252c");
+    } else if(kind==="vault"){
+      ellipse(0,-.4,1,1.3,"#3d334c","#d6ab86",.15);
+      ellipse(0,-.33,.65,.97,"#151526",color,.08);
+      for(let i=-1;i<=1;i++)ellipse(i*.48,-1.17+i*i*.2,.085*pulse,.12,color);
     } else if(kind==="home"){
       polygon([[-.6,.4],[-.6,-.44],[0,-1],[.6,-.44],[.6,.4]],"#705141",color,.07);ellipse(0,-.16,.18,.26,color);
     } else if(kind==="guild"){

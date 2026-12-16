@@ -162,3 +162,18 @@ test("one pet and companion, commands, obstacle recovery",()=>{
  assert.ok(companionAction(g,{},"command","friend0|1"));
  const x=g.followers.pet.x;g.player.x+=12;updateFriends(g,.05);assert.equal(g.followers.pet.x,x);assert.ok(g.near(g.player,g.followers.ally,5));
 });
+
+import {vaultState,vaultAction,clearVault} from "../web/game/vaults.js";
+test("repeatable vault puzzles, bosses and loot once",()=>{
+ const g=hero();g.save.campaignSwitchUnlocked=true;
+ for(const zone of [1,2,0]){
+  g.setZone(zone,18);g.player.x=-32;
+  const {code,r}=vaultState(g);assert.ok(!vaultAction(g,"unlock"));
+  for(const [i,n] of code.entries())for(let j=0;j<n;j++)vaultAction(g,"dial",i);
+  assert.ok(vaultAction(g,"unlock"));g.player.z=3;assert.ok(vaultAction(g,"loot"));
+  g.player.z=-12;assert.ok(vaultAction(g,"fight"));assert.ok(!vaultAction(g,"fight"));
+  const boss=g.enemies.at(-1);assert.ok(boss.id);g.moveEnemies(.05);
+  g.hitEnemy(boss,99999,"melee");const gold=g.save.gold;clearVault(g,boss);assert.equal(g.save.gold,gold);
+  assert.equal(r.clears,1);assert.notDeepEqual(vaultState(g).code,code);
+ }
+});

@@ -1,3 +1,4 @@
+import {vaultView,vaultAction} from "./vaults.js";
 import {partyView,companionAction} from "./friends.js";
 import {homeView,homeAction} from "./home.js";
 import {skyAction,skyView} from "./sky.js";
@@ -91,7 +92,7 @@ function gearView(c){
 export function workshop(ui,g,tab="forge"){
  const c=context(g),{t,btn,s}=c;
  const tabs={party:t("מלווים","Party"),home:t("בית","Home"),sky:t("עולם","World"),guilds:t("גילדות","Guilds"),paths:t("התמחות","Paths"),spells:t("לחשים","Spells"),gather:t("איסוף","Gather"),runes:t("כישוף","Enchant"),sheet:t("תכונות","Stats"),lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
- return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="party"?partyView(c):tab==="home"?homeView(c):tab==="sky"?skyView(c):tab==="guilds"?guildView(c):tab==="paths"?pathView(c):tab==="spells"?spellView(c):tab==="gather"?gathering(c):tab==="runes"?runeView(c):tab==="sheet"?sheet(c,ui):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
+ return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="vault"?vaultView(c):tab==="party"?partyView(c):tab==="home"?homeView(c):tab==="sky"?skyView(c):tab==="guilds"?guildView(c):tab==="paths"?pathView(c):tab==="spells"?spellView(c):tab==="gather"?gathering(c):tab==="runes"?runeView(c):tab==="sheet"?sheet(c,ui):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
 }
 export function workAction(ui,op,v){
  const g=ui.cb.game,c=context(g),{d,s,w,t}=c;
@@ -105,7 +106,8 @@ export function workAction(ui,op,v){
    g.trial.hits.push(pos);g.trial.energy+=pos<.5?-10:10;g.sound(250+pos*380);
  }else if(op==="finish"&&g.trial?.hits.length===3){
    const a=g.trial;if(a.mode==="lab")d.control=score(a.hits,a.energy,s.alchemy.stationTier*.035);else d.q=d.earned=Math.min(4,Math.floor(score(a.hits,a.energy)*5));g.trial=null;
- }else if(tab==="party")ok=companionAction(g,d,op,v);
+ }else if(tab==="vault"){ok=vaultAction(g,op,v);if(ok==="fight"){ui.closePanel();return;}}
+ else if(tab==="party")ok=companionAction(g,d,op,v);
  else if(tab==="home")ok=homeAction(g,d,op,v);
  else if(tab==="sky")ok=skyAction(g,op);
  else if(tab==="guilds")ok=guildAction(g,v);
