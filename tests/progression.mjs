@@ -112,3 +112,14 @@ test("420 spell designs, costs, dummy damage and saved slots",()=>{
  loaded.cast(0);assert.ok(loaded.save.mp<s.mp);
  loaded.moveEffects(2);assert.equal(loaded.save.kills,0);assert.equal(target.hp,1000);
 });
+
+import {pathAction,reaction,turnIn,buyRare} from "../web/game/paths.js";
+test("respec, presets and one-off sales",()=>{
+ const g=hero(),s=g.save;s.gold=800;s.skillPoints=9;g.savePerk("vitality");
+ assert.ok(pathAction(g,"reset"));assert.equal(s.skillPoints,9);assert.ok(!pathAction(g,"reset"));
+ assert.ok(pathAction(g,"storeSet",0));g.equipSkill("",0);assert.ok(pathAction(g,"loadSet",0));assert.equal(g.currentSkills()[0],"fireball");
+ const enemy={element:1,until:3};assert.equal(reaction(g,enemy,"lightning"),1.35);
+ Object.assign(g.player,{x:6,z:10});assert.ok(buyRare(g));assert.ok(!buyRare(g));
+ g.setZone(1,1);Object.assign(g.player,{x:8,z:-3});s.inventory["metal:1"]=6;
+ assert.ok(turnIn(g,3));assert.ok(!turnIn(g,3));assert.equal(s.inventory["metal:1"],3);
+});

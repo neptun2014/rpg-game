@@ -1,3 +1,4 @@
+import {reaction,caravan} from "./paths.js";
 import {castDesign,savedSpells} from "./spells.js";
 import {gather} from "./resources.js";
 import { wear } from "./forge.js";
@@ -124,7 +125,7 @@ export class RPGGame {
     this.enemies = this.world.enemyActors.map((enemy, index) => ({ ...enemy, key: `${this.zoneIndex}:${enemy.id}:${index}` }));
     for (const actor of this.enemies) if (save.dead.includes(actor.key)) actor.alive = false;
     this.interactables = this.world.interactables.map((node) => ({ ...node, used: save.stats.runes.includes(node.id) || save.stats.altars.includes(node.id) || (node.id === "inscription" && save.stats.inscription) || (node.kind === "crystal" && save.stats.crystalZones?.includes(this.zoneIndex)) }));
-    this.npcs = this.world.npcActors;
+    this.refreshTraders();
     this.closest = null; this.dialogue = false; this.won = save.questIndex >= this.campaign.quests.length; this.journalTab = "main";
     if (this.won) this.save.campaignSwitchUnlocked = true;
     if (this.inFortressMission() && this.player.z > fortressRoute.entrance.z) Object.assign(this.player, fortressRoute.entrance);
@@ -147,6 +148,11 @@ export class RPGGame {
     return Math.max(this.currentQuest()?.zone ?? 0, ...this.campaign.quests.filter(quest => this.save.questCompleted.includes(quest.id)).map(quest => quest.zone));
   }
 
+  refreshTraders(){
+    const trader=caravan(this);
+    this.marketDay=trader.day;
+    this.npcs=trader.zone===this.zoneIndex?[...this.world.npcActors,trader]:this.world.npcActors;
+  }
   createWorldPickups() {
     if(this.zoneIndex===0)for(const [i,z] of [13,17,21].entries()){
       this.enemies.push({id:"golem",dummy:true,name:{he:"בובת אימון",en:"Practice dummy"},key:"dummy"+i,x:-11,z,hp:1000,maxHp:1000,alive:true,color:"#af894d",yaw:0,frozen:0,level:1});
@@ -184,7 +190,7 @@ export class RPGGame {
     this.enemies = this.world.enemyActors.map((enemy, i) => ({ ...enemy, key: `${this.zoneIndex}:${enemy.id}:${i}` }));
     for (const actor of this.enemies) if (this.save.dead.includes(actor.key)) actor.alive = false;
     this.interactables = this.world.interactables.map((node) => ({ ...node, used: this.save.stats.runes.includes(node.id) || this.save.stats.altars.includes(node.id) || (node.id === "inscription" && this.save.stats.inscription) || (node.kind === "crystal" && this.save.stats.crystalZones?.includes(this.zoneIndex)) }));
-    this.npcs = this.world.npcActors;
+    this.refreshTraders();
     if (!walking) {
       this.activeDodge = null;
       this.player.x = 0;
@@ -418,6 +424,7 @@ export class RPGGame {
     alchemy.activeEffects = (alchemy.activeEffects || []).filter(effect => effect.remaining > 0);
     for (const effect of alchemy.activeEffects) { effect.remaining = Math.max(0, effect.remaining - dt);  }
     if(alchemy.activeEffects.length)this.save.hp=Math.min(this.maxHp(),this.save.hp+this.alchemyPower("regen")*dt);
+    if(this.marketDay!==Math.floor(this.save.workshop.clock/120))this.refreshTraders();
     this.weatherTimer -= dt;
     if (this.weatherTimer <= 0) { this.weather = ["clear", "clear", "mist", "drizzle"][Math.abs(Math.floor(this.elapsed + (this.save.seed || 1))) % 4]; this.weatherTimer = 35 + (this.save.seed % 19); this.emit({ type: "weather", weather: this.weather }); }
     this.cooldowns = this.currentSkills().map(id => this.remainingCooldown(id));
@@ -560,7 +567,7 @@ export class RPGGame {
         if ((d > range || retreat) && enemy.frozen <= 0) {
           const side = this.world.colliders.find((c) => Math.hypot(enemy.x - c.x, enemy.z - c.z) < c.radius + 1.2);
           const steer = side ? (side.x - enemy.x) * dz - (side.z - enemy.z) * dx > 0 ? -1 : 1 : 0;
-          const speed = enemy.speed * (enemy.boss && enemy.phase > 1 ? 1.42 : 1.18) * (1-Math.min(.75,this.alchemyPower("slow")+(enemy.chilled>this.elapsed?this.bonus("slow"):0)));
+          const speed = enemy.speed * (enemy.boss && enemy.phase > 1 ? 1.42 : 1.18) * (1-Math.min(.75,this.alchemyPower("slow")+(enemy.pathSlow>this.elapsed?.2:0)+(enemy.chilled>this.elapsed?this.bonus("slow"):0)));
           const direction = retreat ? -.6 : 1;
           const tx = (direction * dx + steer * -dz * .7) / (d || 1) * speed * dt;
           const tz = (direction * dz + steer * dx * .7) / (d || 1) * speed * dt;
@@ -625,7 +632,7 @@ export class RPGGame {
       if(this.bonus("guard"))this.player.shieldUntil=Math.max(this.player.shieldUntil,this.elapsed+this.bonus("guard"));
       if(this.bonus("pulse"))this.hitEnemy(enemy,this.bonus("pulse"),"pulse");
       if (this.hasPerk("warrior-counter")) this.player.counterUntil = this.elapsed + 4;
-      this.save.mp = Math.min(this.maxMp(), this.save.mp + this.perkBonus("spellknight-mana"));
+      this.save.mp = Math.min(this.maxMp(), this.save.mp + (this.save.workshop.path===1?8:0) + this.perkBonus("spellknight-mana"));
       this.toast(this.lang() === "he" ? "חסימה מוצלחת" : "Perfect guard", "reward");
       this.audioCue("block"); this.emitHud();
       return false;
@@ -1336,6 +1343,8 @@ export class RPGGame {
     if(!enemy.dummy)this.lastConflictAt = this.elapsed;
     if (enemy.id === "knight" && this.save.stats.knightBinding === "blade") damage *= .8;
     if (enemy.id === "ash-engine" && this.save.choice === "forge-pact") damage *= 1.25;
+    damage*=reaction(this,enemy,skillId);
+    if(skillId&&this.save.workshop.path===2){enemy.pathSlow=this.elapsed+2;damage*=1.12;}
     if (kind === "melee") damage *= 1 + this.perkBonus("warrior-blade");
     damage *= 1 + this.alchemyPower("strength") + this.alchemyPower("frenzy") + (skillId ? this.bonus("spell") + this.alchemyPower("spellPower") + this.alchemyPower("focus") : 0);
     if (this.player.counterUntil > this.elapsed) {
@@ -1511,7 +1520,7 @@ export class RPGGame {
   }
 
   purchase(item, cost, amount = 1) {
-    if (this.save.gold < cost) return false;
+    if (!Number.isSafeInteger(cost)||cost<1||![1,3].includes(amount)||!["tonic","blade","mantle","craft"].includes(item)||this.save.gold < cost) return false;
     this.save.gold -= cost;
     if (item === "tonic") this.save.inventory.potion += amount;
     else if (item === "blade") { this.save.inventory.sword += 1; this.save.equipment.weapon = "Sunforged blade"; }
@@ -1605,7 +1614,7 @@ export class RPGGame {
     const stockCount = this.save.merchantStock[`${npcId}:${itemId}`] ?? stock[itemId];
     if (!stockCount || (!item && !potion && itemId !== "recipe-scroll" && itemId !== "alembic-upgrade") || itemId === "alembic-upgrade" && this.save.alchemy.stationTier >= 2) return false;
     const baseCost = item ? item.value * 3 : potion ? potion.value * 2 : itemId === "alembic-upgrade" ? 210 + this.save.alchemy.stationTier * 120 : 220;
-    const discount = Math.min(.18, ((this.save.reputation[npcId] || 0) + (this.save.questCompleted.length >= 3 ? 1 : 0)) * .03);
+    const discount = this.merchantDiscount(npcId);
     const cost = Math.max(1, Math.round(baseCost * (1 - discount)));
     if (this.save.gold < cost) return false;
     this.save.gold -= cost; this.save.merchantStock[`${npcId}:${itemId}`] = stockCount - 1;
@@ -1615,7 +1624,7 @@ export class RPGGame {
     else { const unknown = potions.filter(entry => !this.save.alchemy.recipes.includes(entry.id)); const discovery = unknown[Math.floor(Math.random() * unknown.length)]; if (discovery) this.save.alchemy.recipes.push(discovery.id); }
     this.autosave(); this.emitHud(); return true;
   }
-  merchantDiscount(npcId) { return Math.min(.18, ((this.save.reputation[npcId] || 0) + (this.save.questCompleted.length >= 3 ? 1 : 0)) * .03); }
+  merchantDiscount(npcId) { return Math.min(.18, (this.save.questCompleted.some(id=>this.campaign.quests.find(q=>q.id===id)?.zone===this.zoneIndex)?.03:0)+ ((this.save.reputation[npcId] || 0) + (this.save.questCompleted.length >= 3 ? 1 : 0)) * .03); }
   sellItem(itemId) {
     const key = itemId.startsWith("ingredient:") || itemId.startsWith("potion:") ? itemId : itemId;
     const count = this.save.inventory[key] || 0;

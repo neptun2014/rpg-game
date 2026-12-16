@@ -1,3 +1,4 @@
+import {pathAction,pathView} from "./paths.js";
 import {spellAction,spellView,spellDefaults} from "./spells.js";
 import {gathering,upgradeTool} from "./resources.js";
 import {runeView,inscribe} from "./runes.js";
@@ -85,8 +86,8 @@ function gearView(c){
 }
 export function workshop(ui,g,tab="forge"){
  const c=context(g),{t,btn,s}=c;
- const tabs={spells:t("לחשים","Spells"),gather:t("איסוף","Gather"),runes:t("כישוף","Enchant"),sheet:t("תכונות","Stats"),lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
- return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="spells"?spellView(c):tab==="gather"?gathering(c):tab==="runes"?runeView(c):tab==="sheet"?sheet(c,ui):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
+ const tabs={paths:t("התמחות","Paths"),spells:t("לחשים","Spells"),gather:t("איסוף","Gather"),runes:t("כישוף","Enchant"),sheet:t("תכונות","Stats"),lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
+ return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="paths"?pathView(c):tab==="spells"?spellView(c):tab==="gather"?gathering(c):tab==="runes"?runeView(c):tab==="sheet"?sheet(c,ui):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
 }
 export function workAction(ui,op,v){
  const g=ui.cb.game,c=context(g),{d,s,w,t}=c;
@@ -100,7 +101,8 @@ export function workAction(ui,op,v){
    g.trial.hits.push(pos);g.trial.energy+=pos<.5?-10:10;g.sound(250+pos*380);
  }else if(op==="finish"&&g.trial?.hits.length===3){
    const a=g.trial;if(a.mode==="lab")d.control=score(a.hits,a.energy,s.alchemy.stationTier*.035);else d.q=d.earned=Math.min(4,Math.floor(score(a.hits,a.energy)*5));g.trial=null;
- }else if(tab==="spells")ok=spellAction(g,d,op,v);
+ }else if(tab==="paths")ok=pathAction(g,op,v);
+ else if(tab==="spells")ok=spellAction(g,d,op,v);
  else if(op==="tool")ok=upgradeTool(g);
  else if(tab==="runes"){
    const [id,key,remove]=v.split("|");ok=inscribe(g,id,key,remove,op==="erase");

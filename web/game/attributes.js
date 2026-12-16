@@ -44,7 +44,7 @@ export function protection(g,element) {
   const a=k=>strongest(g.save,k);
   const shield=g.player.shieldUntil>g.elapsed ? .42-g.perkBonus("spellknight-barrier") : 1;
   const base=g.job.id==="warrior"?.78:g.job.id==="spellknight"?.88:1;
-  return shield*base*(1-g.perkBonus("iron"))*(1-g.perkBonus("warrior-guard"))*
+  return shield*base*(g.save.workshop.path===1?.9:1)*(1-g.perkBonus("iron"))*(1-g.perkBonus("warrior-guard"))*
     (1-g.bonus("defense"))*(1-cap(a("defense")+a("magicResist"),.8))*
     (element ? (1-g.bonus("resist"))*(1-cap(a(element+"Resist"),.8)) : 1);
 }

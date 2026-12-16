@@ -1,3 +1,4 @@
+import {turnIn,orders,offer,buyRare} from "./paths.js";
 import {deposits} from "./resources.js";
 import {altars} from "./runes.js";
 import {ability,active,itemDetails,describe,potionStats} from "./details.js";
@@ -101,7 +102,12 @@ export class GameUI {
     this.root.addEventListener("click", (event) => {
       const action = event.target.closest("[data-action]"); if (!action || action.disabled) return;
       const type = action.dataset.action, value = action.dataset.value;
-      if (type === "work") workAction(this,action.dataset.op,value);
+      if(type==="contract"||type==="rare"){
+        const ok=type==="rare"?buyRare(this.cb.game):turnIn(this.cb.game,+value);
+        this.toast(ok?this.tr("buySuccess"):(this.lang==="he"?"בדקו את דרישות ההזמנה והזהב":"Check order requirements and funds"),ok?"reward":"warning");
+        this.openPanel("shop",{npc:this.currentPanel.npc});
+      }
+      else if (type === "work") workAction(this,action.dataset.op,value);
       else if (type === "close") this.closePanel();
       else if (type === "tab") this.openPanel(this.currentPanel?.panel || "quests", { ...this.currentPanel, tab: value });
       else if (type === "accept-side") { this.cb.game?.acceptSide(value); this.openPanel("quests", { tab: "side" }); }
@@ -621,8 +627,8 @@ export class GameUI {
   }
 
   renderShop(npcId, game, tab = "buy") {
-    const he = this.lang === "he", sellerName = ({ blacksmith: this.tr("blacksmith"), apothecary: this.tr("apothecary"), alchemist: he ? "סרן האלכימאי" : "Seren the Alchemist", trader: he ? "טובן סוחר הדרכים" : "Tovan the Road Merchant" })[npcId] || this.tr("shop");
-    const products = npcId === "blacksmith" ? [["blade", 140, "⚔", "Dawnsteel blade", "Damage +12"], ["craft", 35, "✧", this.tr("craftBlade"), this.tr("craftingNeed")], ["mantle", 105, "◈", "Wayfarer's mantle", "Health +16"]] : npcId === "alchemist" ? [] : npcId === "trader" ? [["tonic", 36, "⚗", this.tr("healTonic"), "+55 health"], ["tonic:3", 96, "⚗", `${this.tr("healTonic")} ×3`, "+165 health"]] : [["tonic", 30, "⚗", this.tr("healTonic"), "+55 health"], ["tonic:3", 78, "⚗", `${this.tr("healTonic")} ×3`, "+165 health"]];
+    const he = this.lang === "he", sellerName = ({ caravan:he?"סוחר נודד":"Wandering trader", blacksmith: this.tr("blacksmith"), apothecary: this.tr("apothecary"), alchemist: he ? "סרן האלכימאי" : "Seren the Alchemist", trader: he ? "טובן סוחר הדרכים" : "Tovan the Road Merchant" })[npcId] || this.tr("shop");
+    const products = npcId==="caravan"?[]:npcId === "blacksmith" ? [["blade", 140, "⚔", "Dawnsteel blade", "Damage +12"], ["craft", 35, "✧", this.tr("craftBlade"), this.tr("craftingNeed")], ["mantle", 105, "◈", "Wayfarer's mantle", "Health +16"]] : npcId === "alchemist" ? [] : npcId === "trader" ? [["tonic", 36, "⚗", this.tr("healTonic"), "+55 health"], ["tonic:3", 96, "⚗", `${this.tr("healTonic")} ×3`, "+165 health"]] : [["tonic", 30, "⚗", this.tr("healTonic"), "+55 health"], ["tonic:3", 78, "⚗", `${this.tr("healTonic")} ×3`, "+165 health"]];
     const stock = ({ apothecary: ["moonleaf", "dewcap", "sunpetal", "healing-draught"], trader: ["glimmerdust", "briarberry", "mana-tide"], blacksmith: ["stonehusk", "bastion-brew"], alchemist: ["echopearl", "shardbloom", "arcane-oil", "recipe-scroll", "alembic-upgrade"] })[npcId] || [];
     const discount = game.merchantDiscount(npcId), discountText = Math.round(discount * 100);
     const tabs = `<nav class="tab-row"><button class="tab-button ${tab === "buy" ? "active" : ""}" data-action="tab" data-value="buy">${he ? "קנייה" : "Buy"}</button><button class="tab-button ${tab === "sell" ? "active" : ""}" data-action="tab" data-value="sell">${he ? "מכירה" : "Sell"}</button></nav>`;
@@ -651,6 +657,12 @@ export class GameUI {
         return `<article class="shop-row"><span class="shop-icon">${potion ? "⚗" : "✦"}</span><span><strong>${safe(name)}</strong><small>${safe(desc)} · ${he ? `מלאי ${remaining}` : `Stock ${remaining}`}</small></span><small>${cost} ◈</small><button data-action="buy-good" data-value="${npcId}|${id}" ${unavailable ? "disabled" : ""}>${this.tr("buy")}</button></article>`;
       }).join("");
       rows = oldGoods + alchemyGoods;
+      const index=orders.findIndex(o=>o[0]===npcId),order=orders[index];
+      if(order&&!game.save.workshop.orders?.[index])rows+=`<article class="shop-row"><span>✦</span><span>${order[he?1:2]} · +${order[3]} ◈<small>${he?"מסירת הפריט הראשון המתאים שאינו מצויד":"Deliver first matching unequipped item"}</small></span><button data-action="contract" data-value="${index}">${he?"מסירה":"Deliver"}</button></article>`;
+      if(npcId==="caravan"){
+        const {m,key,price}=offer(game);
+        rows=`<article class="shop-row"><span>◆</span><span>${m.name[he?0:1]} · ${price} ◈<small>${he?"מלאי חדש בעוד":"Next stock in"} ${120-Math.floor(game.save.workshop.clock%120)}s</small></span><button data-action="rare" ${game.save.merchantStock[key]?"disabled":""}>${game.save.merchantStock[key]?"✓":this.tr("buy")}</button></article>`;
+      }
     }
     const trust = discountText ? (he ? ` · הנחת מוניטין ${discountText}%` : ` · ${discountText}% reputation discount`) : "";
     return `${this.panelHeader(sellerName, `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("shopBlurb")}${trust}`)}${tabs}${npcId==="blacksmith"?`<button class="compact-button" data-action="work" data-op="go" data-value="forge">⚒ ${he?"נפחות מתקדמת":"Advanced forge"}</button>`:""}<div class="shop-list">${rows}</div>`;

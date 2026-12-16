@@ -75,7 +75,6 @@ export function castDesign(g,id,s,damage){
    if(s.element===7){g.player.snaredUntil=0;g.save.stats.cursed=false;}
    const hit=(e,mult)=>{
      if(s.element===2)e.frozen=Math.max(e.frozen||0,s.span*(e.element===1&&e.until>g.elapsed?1.5:.5));
-     e.element=s.element;e.until=g.elapsed+s.span;
      g.hitEnemy(e,damage*mult,"custom",id);
    };
    for(const e of touched.slice(0,6))hit(e,s.move===3?.45:s.move===5?1.4:1);
