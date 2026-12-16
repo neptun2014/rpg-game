@@ -133,3 +133,11 @@ test("guild location, multiple memberships, no repeated reward",()=>{
  track(g,"block");track(g,"block");assert.ok(guildAction(g,0));assert.ok(!guildAction(g,0));
  assert.equal(s.reputation.guild0,1);
 });
+
+import {sky,skyAction} from "../web/game/sky.js";
+test("weather, waiting and garden restoration persist",()=>{
+ const g=hero();assert.ok(skyAction(g,"restore"));assert.ok(!skyAction(g,"restore"));
+ assert.ok(skyAction(g,"wait"));assert.equal(g.weather,"drizzle");
+ const copy=new RPGGame(g.renderer,structuredClone(g.save));
+ assert.deepEqual(sky(copy),sky(g));assert.ok(copy.npcs.some(n=>n.id==="gardener"));
+});

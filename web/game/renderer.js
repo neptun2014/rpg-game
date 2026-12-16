@@ -776,7 +776,17 @@ export function createRenderer(canvas, quality = "high") {
     }
     for (const effect of effects) drawEffect(effect);
     drawAimCursor(scene.aim, clock);
-    if (weather === "drizzle") {
+    if(["wind","storm","snow"].includes(weather)){
+      const snow=weather==="snow";
+      ctx.strokeStyle=snow?"#eefaffbb":weather==="wind"?"#c6ffdc66":"#c3a4ffb0";
+      ctx.lineWidth=snow?.12:.045;ctx.beginPath();
+      for(let i=0;i<44;i++){
+        const x=focusX+((hash(i+12)+clock*(snow?.03:.24))%1-.5)*width/scale;
+        const z=focusZ+((hash(i+21)+clock*(snow?.11:.04))%1-.5)*height/scale;
+        ctx.moveTo(x,z);ctx.lineTo(x+(snow?.05:.55),z+.08);
+      }
+      ctx.stroke();
+    }else if (weather === "drizzle") {
       ctx.strokeStyle = "rgba(214,231,236,.42)"; ctx.lineWidth = .035;
       for (let i = 0; i < 74; i++) { const x = focusX + (hash(i + Math.floor(clock * 22)) - .5) * width / scale, z = focusZ + (hash(i + 82 + Math.floor(clock * 22)) - .5) * height / scale; ctx.beginPath(); ctx.moveTo(x, z); ctx.lineTo(x - .15, z + .52); ctx.stroke(); }
     } else if (weather === "mist") {

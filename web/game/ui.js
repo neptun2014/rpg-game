@@ -1,3 +1,4 @@
+import {sky} from "./sky.js";
 import {guilds} from "./guilds.js";
 import {turnIn,orders,offer,buyRare} from "./paths.js";
 import {deposits} from "./resources.js";
@@ -267,7 +268,7 @@ export class GameUI {
     $("#zone-name").textContent = this.localized(state.zone.name); $("#chapter-label").textContent = this.tr("chapter", { num: String(Math.min(hero.questIndex + 1, campaignById(hero.campaign).quests.length)).padStart(2, "0") });
     const hours = Math.floor(state.time * 24), minutes = Math.floor(state.time * 1440) % 60;
     $("#time-label").textContent = `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`; $("#day-label").textContent = this.tr("day", { num: String(state.day).padStart(2, "0") });
-    $("#weather-label").textContent = state.zoneIndex === 3 ? "❄" : state.zoneIndex === 6 ? "☾" : state.zoneIndex === 2 ? "✧" : "☼";
+    if(this.cb.game)$("#weather-label").textContent=sky(this.cb.game).climate[1];
     const hotbar = $("#hotbar"), skillIds = state.skills || this.cb.game?.currentSkills() || skillsByJob[hero.job] || skillsByJob.warrior;
     const loadoutKey = JSON.stringify([this.lang, ...skillIds]);
     if (hotbar.dataset.loadout !== loadoutKey) {
@@ -629,7 +630,7 @@ export class GameUI {
   }
 
   renderShop(npcId, game, tab = "buy") {
-    const he = this.lang === "he", sellerName = ({ caravan:he?"סוחר נודד":"Wandering trader", blacksmith: this.tr("blacksmith"), apothecary: this.tr("apothecary"), alchemist: he ? "סרן האלכימאי" : "Seren the Alchemist", trader: he ? "טובן סוחר הדרכים" : "Tovan the Road Merchant" })[npcId] || this.tr("shop");
+    const he = this.lang === "he", sellerName = ({ gardener:he?"אורה הגננית":"Ora the gardener", caravan:he?"סוחר נודד":"Wandering trader", blacksmith: this.tr("blacksmith"), apothecary: this.tr("apothecary"), alchemist: he ? "סרן האלכימאי" : "Seren the Alchemist", trader: he ? "טובן סוחר הדרכים" : "Tovan the Road Merchant" })[npcId] || this.tr("shop");
     const products = npcId==="caravan"?[]:npcId === "blacksmith" ? [["blade", 140, "⚔", "Dawnsteel blade", "Damage +12"], ["craft", 35, "✧", this.tr("craftBlade"), this.tr("craftingNeed")], ["mantle", 105, "◈", "Wayfarer's mantle", "Health +16"]] : npcId === "alchemist" ? [] : npcId === "trader" ? [["tonic", 36, "⚗", this.tr("healTonic"), "+55 health"], ["tonic:3", 96, "⚗", `${this.tr("healTonic")} ×3`, "+165 health"]] : [["tonic", 30, "⚗", this.tr("healTonic"), "+55 health"], ["tonic:3", 78, "⚗", `${this.tr("healTonic")} ×3`, "+165 health"]];
     const stock = ({ apothecary: ["moonleaf", "dewcap", "sunpetal", "healing-draught"], trader: ["glimmerdust", "briarberry", "mana-tide"], blacksmith: ["stonehusk", "bastion-brew"], alchemist: ["echopearl", "shardbloom", "arcane-oil", "recipe-scroll", "alembic-upgrade"] })[npcId] || [];
     const discount = game.merchantDiscount(npcId), discountText = Math.round(discount * 100);

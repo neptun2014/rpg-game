@@ -17,7 +17,8 @@ export function gather(g,node){
  const key=node.plants?"ingredient:"+node.plants[n%node.plants.length]:metals[node.metal].key;
  const count=1+Number((n+1)%Math.max(2,6-(w.tool||0)-Math.floor(gatherLevel(w)/4))===0);
  w.harvest[node.id]=w.clock+45+node.zone*8;w.notes[node.id]=n+1;
- g.addItem(key,count);
+ g.addItem(key,count+(node.plants&&g.weather==="drizzle"?1:0));
+ if(!node.plants&&g.weather==="storm")g.addItem("shard");
  if(gatherLevel(w)>=3&&(w.tool||0)>0&&n%3===2)g.addItem(metals[Math.min(31,5*(node.zone+1))].key);
  w.gathered=(w.gathered||0)+1;
  const title=node.plants?ingredients.find(x=>"ingredient:"+x.id===key).name[g.lang()]:metals[node.metal].name[g.lang()==="he"?0:1];
