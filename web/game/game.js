@@ -1,3 +1,4 @@
+import {castDesign,savedSpells} from "./spells.js";
 import {gather} from "./resources.js";
 import { wear } from "./forge.js";
 import { migrate, equipment, strongest, protection } from "./attributes.js";
@@ -75,7 +76,7 @@ export function switchCampaignSave(save, id) {
 
 export function restoreSkillLoadout(save) {
   const starter = skillsByJob[save.job] || skillsByJob.warrior;
-  const known = new Set([...starter, ...(save.learnedSkills || [])]);
+  const known = new Set([...starter, ...(save.learnedSkills || []),...Object.keys(savedSpells(save))]);
   const requested = Array.isArray(save.skillLoadout) ? save.skillLoadout : starter;
   const used = new Set();
   return Array.from({ length: skillSlotLimit(save) }, (_, index) => {
@@ -104,7 +105,7 @@ export class RPGGame {
     this.save.reputation = { ...(save.reputation || {}) };
     this.save.merchantStock = { ...(save.merchantStock || {}) };
     this.save.skillSlots = skillSlotLimit(save);
-    this.save.skillLoadout = restoreSkillLoadout(save);
+    this.custom=savedSpells(save); this.save.skillLoadout = restoreSkillLoadout(save);
     this.save.perkRanks = { ...save.perkRanks };
     this.save.stats.training ||= this.save.questIndex === 1 ? { distance: this.save.stats.distance || 0, attacked: !!this.save.stats.attacked, cast: !!this.save.stats.cast, dodged: !!this.save.stats.dodged } : { distance: 0, attacked: false, cast: false, dodged: false };
     this.aim = null;
@@ -147,6 +148,9 @@ export class RPGGame {
   }
 
   createWorldPickups() {
+    if(this.zoneIndex===0)for(const [i,z] of [13,17,21].entries()){
+      this.enemies.push({id:"golem",dummy:true,name:{he:"בובת אימון",en:"Practice dummy"},key:"dummy"+i,x:-11,z,hp:1000,maxHp:1000,alive:true,color:"#af894d",yaw:0,frozen:0,level:1});
+    }
     const points = [[-23, 7], [23, 16], [-26, -17], [24, -21], [0, 26]];
     this.pickups = points.map(([x, z], i) => {
       const kind = i % 4 === 0 ? "herb" : i % 4 === 1 ? "mote" : i % 4 === 2 ? "shard" : "ore";
@@ -335,6 +339,7 @@ export class RPGGame {
     return null;
   }
 
+  skill(id) {return this.custom?.[id]||skills[id];}
   currentSkills() { return this.save.skillLoadout || skillsByJob[this.save.job] || skillsByJob.warrior; }
 
   skillSlotCost() { return extraSlotCosts[this.save.skillSlots - baseSkillSlots] ?? null; }
@@ -526,7 +531,7 @@ export class RPGGame {
   moveEnemies(dt) {
     const hero = this.player;
     for (const enemy of this.enemies) {
-      if (!enemy.alive || !this.isBossActive(enemy)) continue;
+      if (enemy.dummy || !enemy.alive || !this.isBossActive(enemy)) continue;
       enemy.hitFlash = Math.max(0, (enemy.hitFlash || 0) - dt);
       enemy.frozen = Math.max(0, enemy.frozen - dt);
       enemy.cooldown -= dt;
@@ -1112,7 +1117,7 @@ export class RPGGame {
     this.player.attackCooldown = .58/(1+this.bonus("rate")); this.player.attack = 0.28; this.save.stats.attacked = true;
     if (this.save.questIndex === 1) this.save.stats.training.attacked = true;
     const target = this.pickTarget(4.7, 0.48);
-    if (target) { const damage = this.baseHit(); this.hitEnemy(target, damage, "melee"); wear(this,"weapon"); }
+    if (target) { const damage = this.baseHit(); this.hitEnemy(target, damage, "melee"); if(!target.dummy)wear(this,"weapon"); }
     else { this.audioCue("swing"); this.spawnSlash(); }
     this.checkQuest(); this.emitHud();
   }
@@ -1143,7 +1148,7 @@ export class RPGGame {
 
   cast(index) {
     if (this.defeated) return;
-    const skillId = this.currentSkills()[index], skill = skills[skillId]; if (!skill) return;
+    const skillId = this.currentSkills()[index], skill = this.skill(skillId); if (!skill) return;
     if (this.cooldowns[index] > 0) { this.toast(this.t("cooldown")); return; }
     const manaCost = this.manaCost(skill);
     if (this.save.mp < manaCost) { this.toast(this.t("needMana"), "warning"); return; }
@@ -1154,6 +1159,7 @@ export class RPGGame {
     const rangedBonus = ranged ? 1 + this.perkBonus("ranger-focus") : 1;
     const range = this.skillRange(skillId,skill);
     let abilityBase = Math.round((skill.damage || 0) * (1 + (this.save.level - 1) * .045) * this.job.stats.damage * (1 + this.perkBonus("mastery")) * rangedBonus);
+    if(skill.type==="custom")castDesign(this,skillId,skill,abilityBase);
     if (skill.discharge && this.player.shieldUntil > this.elapsed) {
       abilityBase *= 2;
       this.player.shieldUntil = this.elapsed;
@@ -1327,7 +1333,7 @@ export class RPGGame {
 
   hitEnemy(enemy, damage, kind, skillId = null) {
     if (!enemy || !enemy.alive || !this.isBossActive(enemy)) return;
-    this.lastConflictAt = this.elapsed;
+    if(!enemy.dummy)this.lastConflictAt = this.elapsed;
     if (enemy.id === "knight" && this.save.stats.knightBinding === "blade") damage *= .8;
     if (enemy.id === "ash-engine" && this.save.choice === "forge-pact") damage *= 1.25;
     if (kind === "melee") damage *= 1 + this.perkBonus("warrior-blade");
@@ -1343,6 +1349,7 @@ export class RPGGame {
     const critical = Math.random() < critChance;
     damage = Math.round(damage * (critical ? 1.6 : 1));
     if(this.bonus("slow"))enemy.chilled=this.elapsed+2;
+    if(enemy.dummy){this.emitFloat(String(damage),"damage",enemy);this.spawnBurst(enemy.x,enemy.z,this.skill(skillId)?.color||enemy.color);return;}
     const damageDealt = Math.min(enemy.hp, damage);
     if (this.alchemyPower("lifesteal")) this.healPlayer(damageDealt * this.alchemyPower("lifesteal"));
     const steal = (skills[skillId]?.steal || 0) + (critical ? this.perkBonus("shadow-leech") : 0);
@@ -1490,9 +1497,9 @@ export class RPGGame {
 
   equipSkill(id, slot) {
     const starter = skillsByJob[this.save.job] || skillsByJob.warrior;
-    const skill = skills[id];
+    const skill = this.skill(id);
     if (!Number.isInteger(slot) || slot < 0 || slot >= this.save.skillSlots) return false;
-    if (id && (!skill || (skill.job && skill.job !== this.save.job) || (!starter.includes(id) && !this.save.learnedSkills.includes(id)))) return false;
+    if (id && (!skill || (skill.job && skill.job !== this.save.job) || (!this.custom[id] && !starter.includes(id) && !this.save.learnedSkills.includes(id)))) return false;
     const loadout = [...this.currentSkills()];
     const previous = loadout[slot], existing = id ? loadout.indexOf(id) : -1;
     loadout[slot] = id || null;
@@ -1584,7 +1591,7 @@ export class RPGGame {
     else if(effect==="stamina")this.save.stamina=Math.min(100,this.save.stamina+power);
     else if(effect==="cleanse"){this.player.snaredUntil=0;this.save.stats.cursed=false;this.save.stats.poisoned=false;}
     else if(effect==="cooldown"){
-      for(const [id,time] of this.skillReadyAt)this.skillReadyAt.set(id,Math.max(this.elapsed,time-(skills[id]?.cooldown||0)*power));
+      for(const [id,time] of this.skillReadyAt)this.skillReadyAt.set(id,Math.max(this.elapsed,time-(this.skill(id)?.cooldown||0)*power));
     }else{
       const a=this.save.alchemy;
       a.activeEffects=a.activeEffects.filter(x=>x.effect!==effect||x.power>power||x.remaining>duration);

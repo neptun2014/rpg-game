@@ -95,3 +95,20 @@ test("depletion survives loading and gathering resumes after game time",()=>{
  assert.equal(load.save.inventory["metal:0"],2);
  assert.equal(new Set(deposits.map(x=>x.id)).size,49);
 });
+
+import {spellAction,spellDefaults,design} from "../web/game/spells.js";
+test("420 spell designs, costs, dummy damage and saved slots",()=>{
+ const g=hero(),s=g.save;
+ for(let element=0;element<10;element++)for(let form=0;form<7;form++)for(let move=0;move<6;move++){
+   const x=design({...spellDefaults,element,form,move});
+   assert.ok(x.mana>0&&x.cooldown>0);
+ }
+ assert.ok(spellAction(g,spellDefaults,"saveSpell"));
+ assert.ok(g.equipSkill("custom1",0));
+ const loaded=new RPGGame(g.renderer,JSON.parse(JSON.stringify(s)));
+ assert.equal(loaded.currentSkills()[0],"custom1");
+ const target=loaded.enemies.find(e=>e.dummy);
+ loaded.aimAt(target.x,target.z);loaded.player.yaw=Math.atan2(target.x-loaded.player.x,target.z-loaded.player.z);
+ loaded.cast(0);assert.ok(loaded.save.mp<s.mp);
+ loaded.moveEffects(2);assert.equal(loaded.save.kills,0);assert.equal(target.hp,1000);
+});

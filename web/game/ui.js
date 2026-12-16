@@ -267,13 +267,13 @@ export class GameUI {
       hotbar.dataset.job = hero.job; hotbar.dataset.loadout = loadoutKey;
       hotbar.classList.toggle("expanded", skillIds.length > 5);
       hotbar.innerHTML = skillIds.map((id, index) => {
-        const skill = skills[id];
+        const skill = this.cb.game?.skill(id)||skills[id];
         const name = skill ? safe(this.localized(skill.name)) : (this.lang === "he" ? "מקום פנוי" : "Empty slot");
         return `<button class="skill-slot ${skill ? "" : "empty"}" style="--skill-color:${skill?.color || "#9f9a86"}" ${skill ? `data-skill="${index}"` : "disabled"} title="${name}"><span class="key">${skillKeys[index]}</span><span class="glyph">${skill?.glyph || "+"}</span><span class="cooldown"></span><span class="skill-name">${name}</span></button>`;
       }).join("");
       hotbar.querySelectorAll("[data-skill]").forEach((button) => button.addEventListener("click", () => this.cb.cast(Number(button.dataset.skill))));
     }
-    state.cooldowns.forEach((value, index) => { const button = hotbar.querySelector(`[data-skill="${index}"]`); if (button) { const duration = this.cb.game?.abilityCooldown(skills[skillIds[index]]) ?? skills[skillIds[index]].cooldown; button.classList.toggle("cooling", value > 0); button.querySelector(".cooldown").style.height = value > 0 ? `${Math.min(96, value / duration * 96)}%` : "0"; } });
+    state.cooldowns.forEach((value, index) => { const button = hotbar.querySelector(`[data-skill="${index}"]`); if (button) { const duration = this.cb.game?.abilityCooldown(this.cb.game.skill(skillIds[index])) ?? skills[skillIds[index]].cooldown; button.classList.toggle("cooling", value > 0); button.querySelector(".cooldown").style.height = value > 0 ? `${Math.min(96, value / duration * 96)}%` : "0"; } });
     const target = state.target, targetCard = $("#target-card"); targetCard.classList.toggle("hidden", !target);
     if (target) { $("#target-name").textContent = this.localized(target.name); $("#target-level").textContent = target.boss ? this.tr("bossPhase") + ` ${target.phase}` : `${this.tr("level")} ${Math.max(1, Math.ceil(target.hp / 18))}`; $("#target-health-fill").style.width = `${target.hp / target.maxHp * 100}%`; }
     const ctx = $("#minimap").getContext("2d"); this.cb.game?.minimap(ctx, 180, 180, state.objective);
@@ -543,11 +543,11 @@ export class GameUI {
       : { loadout: "Equipped spells", replace: "Choose a spell for keys 1–5", slot: "Key", spells: "Spells to learn", passives: "Passive skills", mana: "mana", damage: "damage", range: "range", learn: "Learn", points: "points", allLearned: "You have learned every spell available to this calling." };
     const starter = skillsByJob[game.save.job] || skillsByJob.warrior;
     const learned = new Set(game.save.learnedSkills || []);
-    const known = [...new Set([...starter, ...learned])];
+    const known = [...new Set([...starter, ...learned,...Object.keys(game.custom)])];
     const current = game.currentSkills();
     const he = this.lang === "he";
     const empty = he ? "מקום פנוי" : "Empty slot";
-    const slotRows = current.map((id, index) => `<label class="skill-loadout-row"><span>${labels.slot} ${skillKeys[index]}</span><select data-skill-slot="${index}" aria-label="${labels.slot} ${skillKeys[index]}"><option value="" ${id ? "" : "selected"}>${empty}</option>${known.map((skillId) => `<option value="${skillId}" ${skillId === id ? "selected" : ""}>${safe(this.localized(skills[skillId].name))}</option>`).join("")}</select></label>`).join("");
+    const slotRows = current.map((id, index) => `<label class="skill-loadout-row"><span>${labels.slot} ${skillKeys[index]}</span><select data-skill-slot="${index}" aria-label="${labels.slot} ${skillKeys[index]}"><option value="" ${id ? "" : "selected"}>${empty}</option>${known.map((skillId) => `<option value="${skillId}" ${skillId === id ? "selected" : ""}>${safe(this.localized(game.skill(skillId).name))}</option>`).join("")}</select></label>`).join("");
     const slotCost = game.skillSlotCost();
     const slotButton = slotCost === null ? "" : `<button class="compact-button buy-skill-slot" data-action="buy-skill-slot" ${game.save.skillPoints < slotCost ? "disabled" : ""}>${he ? "לפתוח מקש" : "Unlock key"} ${skillKeys[current.length]} · ${slotCost} ${labels.points}</button>`;
     const typeLabels = { projectile: this.lang === "he" ? "קליע" : "Projectile", frost: this.lang === "he" ? "קסם קרח" : "Frost spell", lightning: this.lang === "he" ? "ברק" : "Lightning", aoe: this.lang === "he" ? "קסם שטח" : "Area spell", melee: this.lang === "he" ? "התקפת להב" : "Blade attack", shield: this.lang === "he" ? "הגנה" : "Defense", heal: this.lang === "he" ? "ריפוי" : "Healing", blink: this.lang === "he" ? "תנועה קסומה" : "Arcane movement" };
@@ -588,7 +588,7 @@ export class GameUI {
       const cards = available.map(spellCard).join("") || `<p class="empty-note">${labels.allLearned}</p>`;
       catalog = `<h3>${labels.spells}</h3>${section(cards)}<h3>${labels.passives}</h3>${section(passives)}`;
     }
-    return `${this.panelHeader(this.tr("skillTree"), `${this.tr("points")}: ${game.save.skillPoints}`)}<section class="skill-section"><h3>${labels.loadout} · ${current.length}/${skillKeys.length}</h3><div class="skill-loadout-grid">${slotRows}</div>${slotButton}</section><nav class="tab-row">${tabs}</nav>${catalog}`;
+    return `${this.panelHeader(this.tr("skillTree"), `${this.tr("points")}: ${game.save.skillPoints}`)}<button class="compact-button" data-action="work" data-op="go" data-value="spells">✦ ${he?"יצירת לחשים":"Spellcraft"}</button><section class="skill-section"><h3>${labels.loadout} · ${current.length}/${skillKeys.length}</h3><div class="skill-loadout-grid">${slotRows}</div>${slotButton}</section><nav class="tab-row">${tabs}</nav>${catalog}`;
   }
 
   renderAlchemy(game) {

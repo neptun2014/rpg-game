@@ -157,3 +157,16 @@ def test_lab(server_url, page):
     expect(page.locator(".work")).to_contain_text("First rain")
     page.locator('[data-op="drink"]').click()
     assert page.evaluate("__GAME.current.save.workshop.batches.length") == 0
+
+def test_custom_spell(server_url, page):
+    _new_mage(server_url, page)
+    page.keyboard.press("k")
+    page.locator('[data-value="spells"]').click(timeout=4000)
+    page.locator('[data-text="spellName"]').fill("North star")
+    page.locator('[data-op="saveSpell"]').click(timeout=4000)
+    page.locator('[data-op="equipSpell"]').click(timeout=4000)
+    expect(page.locator('[data-skill="0"]')).to_have_attribute("title", "North star")
+    page.reload()
+    _wait_ready(page)
+    page.locator("#continue-game").click(timeout=4000)
+    expect(page.locator('[data-skill="0"]')).to_have_attribute("title", "North star")
