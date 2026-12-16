@@ -88,7 +88,7 @@ export function castDesign(g,id,s,damage){
    }
    g.spawnRing(point.x,point.z,s.color);g.spawnBurst(point.x,point.z,s.color,10);
  };
- const shot={kind:"projectile",skillId:id,startX:x,startZ:z,x,z,targetX:point.x,targetZ:point.z,color:s.color,life:time,maxLife:time,hit:impact};
+ const shot={kind:"projectile",skillId:id,element:s.element,startX:x,startZ:z,x,z,targetX:point.x,targetZ:point.z,color:s.color,life:time,maxLife:time,hit:impact};
  g.effects.push(shot);
  if(s.move===3)for(let n=1;n<s.span;n++)g.effects.push({...shot,life:time+n,maxLife:time+n});
 }

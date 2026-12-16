@@ -1,0 +1,102 @@
+/* Gilded inventory, alchemy and merchant cabinet. */
+.pixel-item { display:inline-block; width:36px; height:36px; vertical-align:middle; image-rendering:pixelated; pointer-events:none; filter:drop-shadow(0 3px 0 #03111ac0) }
+.overlay-panel:has(.pack) { width:min(830px,95vw); max-height:94dvh }
+.pack { display:grid; grid-template-columns:minmax(228px,4fr) minmax(320px,6fr); gap:14px; color:#ffefd1; font-size:14px; line-height:1.35; --gold-frame:#deb161 }
+.pack-person,.pack-bag,.pack-card,.brew-stage { min-width:0; padding:12px; border:1px solid #94784a; background:linear-gradient(155deg,#193348,#0b1c2d 77%); box-shadow:inset 0 0 0 3px #071828,0 2px #060f1f }
+.pack-person { text-align:center; background:radial-gradient(ellipse at 50% 43%,#23596b,#102235 65%,#091626); display:flex; flex-direction:column; justify-content:space-between; gap:12px }
+.pack-person h3 { margin:0; color:#ffe7ac; font-size:20px; overflow-wrap:anywhere }
+.pack-person header span,.pack-meta,.pack-card small { font-size:13px; color:#c9dcd8 }
+.paperdoll { display:grid; grid-template-columns:20% 1fr 20%; align-items:center; gap:3px }
+.paperdoll>div { display:grid; gap:5px }
+.pack-avatar { justify-items:center; align-content:center; background:radial-gradient(ellipse 44% 7% at 50% 70%,#122834,#21465b 74%,#c19b57 78%,#67482f 82%,#091a2b 90%,transparent 94%) }
+.pack-avatar canvas { width:100%; max-width:175px; height:auto; image-rendering:pixelated; position:static; filter:drop-shadow(0 3px 0 #020d19b0) }
+.pack-avatar>:last-child { width:34%; margin-top:7px }
+.pack-meta,.pack-card header,.pack-stat { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.pack-meta { padding-top:8px; border-top:1px solid #a8804b65 }
+.pack-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:6px }
+.pack .compact-button { font-size:13px; padding:7px 9px; flex:auto; margin:0 }
+.pack footer { grid-column:1/-1 }
+.pack-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; max-height:min(260px,34vh); padding:5px; overflow:auto; scrollbar-width:thin; scrollbar-color:#b89354 #071622 }
+.pack-cell,.pack-socket { display:grid; place-items:center; min-width:0; width:100%; aspect-ratio:1/1; position:relative; padding:0; border:2px solid var(--tier,#495d63); border-radius:3px; background:radial-gradient(ellipse at 50% 85%,#18384b,#081827); box-shadow:inset 0 2px #020d17,0 2px #080e19; font:700 12px/1 Arial,sans-serif; color:#ffefd1 }
+.pack-cell { cursor:pointer; border-color:var(--tier,#847b5e) }
+.pack-socket { opacity:.8 }
+.pack-cell .pixel-item,.pack-socket .pixel-item { width:80%; height:80%; position:absolute }
+.pack-socket .pixel-item { opacity:.22; filter:grayscale(1) }
+.pack-name { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(100%) }
+.tier-1 { --tier:#83dba4 }
+.tier-2 { --tier:#76b2ff }
+.tier-3 { --tier:#d898ff }
+.tier-4,.tier-5 { --tier:#ffbb52 }
+.pack-star,.pack-tick,.pack-qty,.pack-lock { position:absolute; text-shadow:1px 1px 2px #020c1b,-1px -1px 2px #020c1b; z-index:1 }
+.pack-star { top:2px; right:3px; color:var(--tier); font-size:16px }
+.pack-tick { bottom:1px; left:2px; color:#63ffe5; font-size:16px }
+.pack-qty { bottom:1px; right:1px; padding:2px 3px; background:#061021de; border-radius:2px }
+.pack-lock { left:3px; top:7px; width:10px; height:8px; background:#f2ae62; box-shadow:0 0 0 1px #080c15 }
+.pack-lock:before { content:""; position:absolute; bottom:100%; left:1px; width:4px; height:3px; border:2px solid #ffdda5; border-bottom:0 }
+.pack-cell.is-worn { background:radial-gradient(#124b50,#0d2535); border-color:#55cebf }
+.pack-cell:has(.pack-lock) { border-style:dashed }
+.pack-cell.pinned { outline:2px solid #5de8ff }
+.pack-cell[aria-pressed=true],.pack-cell:focus-visible { outline:2px solid #ffca4e; border-color:#fff2a7; box-shadow:inset 0 0 14px #e8a32d85,0 0 10px #ffb342a0 }
+.pack-cell[aria-pressed=true]:after { content:""; position:absolute; top:-4px; width:7px; height:7px; background:#ffe278; transform:rotate(45deg) }
+.pack-readout { display:grid; grid-template-columns:repeat(auto-fit,minmax(40%,1fr)); gap:6px; margin-top:9px }
+.pack-card { align-self:start; padding:10px; overflow-wrap:anywhere; border-color:var(--tier,#9a8155); font-size:13px; background:linear-gradient(120deg,#182e43,#091828) }
+.pack-card header { justify-content:flex-start; border-bottom:1px solid #daa85f40; padding-bottom:5px; margin-bottom:6px }
+.pack-card h4 { font-size:15px; color:var(--tier,#ffe4a8); margin:0 }
+.pack-card .pixel-item { flex:none }
+.pack-card p { margin:6px 0 }
+.pack-card small,.shop-balance,.shop-row small { display:block }
+.pack-card summary { cursor:pointer; color:#efcd8b; padding:5px 0 }
+.pack-card .compact-button { width:100%; margin-top:5px }
+.pack-stat { flex-wrap:wrap; border-bottom:1px solid #c1e1d511; padding:2px 0 }
+.pack-stat em { font-style:normal }
+.pack-stat .loss,.shop-balance.loss { color:#ff9684 }
+.pack-stat .gain,.shop-balance.gain { color:#80efd0 }
+.shop-row .pixel-item { background:#0c2030; box-shadow:0 0 0 1px #98754b; border-radius:3px }
+.shop-row strong,.shop-row button,.alchemy-material strong { font-size:14px }
+.shop-row small,.alchemy-material small { color:#c0d5d6; font-size:12px }
+.shop-row>small { color:#f1ca79; font-weight:bold }
+.shop-row button { min-height:37px }
+.shop-row:not(:has(>small)) { grid-template-columns:36px 1fr auto }
+.alchemy-material { grid-template-columns:auto 1fr; align-items:center }
+.alchemy-material small { grid-column:1/-1 }
+.alchemy-material.selected { box-shadow:inset 0 0 15px #2cccc135; border-color:#8af5d8 }
+.brew-stage { display:flex; align-items:center; justify-content:center; gap:22px; margin:12px 0; text-align:center; color:#ffdf97; background:radial-gradient(ellipse at 40% 130%,#22545a,#0e2233 80%) }
+.brew-chosen { display:flex; align-items:center; gap:5px; margin-top:6px; direction:ltr }
+.brew-chosen span { display:grid; place-items:center; width:clamp(24px,7vw,40px); aspect-ratio:1; border:1px solid #857959; background:#0b1829; border-radius:3px }
+.brew-chosen .pixel-item { width:92%; height:auto }
+.brew-chosen span:last-child { border-color:#ffce6c; box-shadow:0 0 10px #ffbe531f }
+.brew-pot { flex:none; position:relative; width:54px; height:36px; margin-top:17px; border:3px solid #07121e; background:linear-gradient(90deg,#344262 8%,#91abb6 8% 16%,#495777 16% 24%,#303957 24% 73%,#19233a 73%); border-radius:6px 6px 19px 19px; box-shadow:inset 0 -7px #11152e,0 5px #f89536,0 7px #9b412a,0 5px 18px #ff7c31a0 }
+.brew-pot:before { content:""; position:absolute; inset:-7px -6px auto; height:8px; border:2px solid #3f5372; border-bottom:4px solid #dd9e51; border-radius:50%; background:#4ff2c9; box-shadow:0 -3px 12px #49eddd83 }
+.brew-pot:after { content:""; position:absolute; top:9px; left:19px; width:9px; height:9px; background:#41ddd9; transform:rotate(45deg); box-shadow:0 0 0 2px #ffdc71,0 0 0 4px #142039 }
+.brew-pot i { position:absolute; top:-5px; left:8px; width:5px; height:5px; background:#94ffcf; box-shadow:0 0 6px #83fff4; animation:brew-bubble 1.8s infinite steps(9) }
+.brew-pot i:nth-child(2) { left:25px; animation-delay:-.6s; background:#fffbb4 }
+.brew-pot i:nth-child(3) { left:36px; animation-delay:-1.2s }
+@keyframes brew-bubble { 0% {transform:translateY(1px)} 60% {transform:translate(-5px,-13px)} 100% {transform:translate(3px,-25px); opacity:0} }
+@media(prefers-reduced-motion:reduce){.brew-pot i { animation:none }}
+.work-grid h3 .pixel-item,button[data-op=kind] .pixel-item { margin-inline-end:5px }
+button[data-op=kind] .pixel-item { width:25px; height:25px }
+@media(max-width:670px) {
+ .overlay-panel:has(.pack) { padding:12px }
+ .pack { grid-template-columns:minmax(0,1fr); gap:8px }
+ .pack-person,.pack-bag { padding:8px; gap:6px }
+ .pack-person { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:auto auto auto; align-items:center }
+ .pack-person h3 { font-size:16px }
+ .pack-meta { flex-wrap:wrap; justify-content:center; padding-top:4px; gap:3px }
+ .pack-avatar canvas { max-width:104px }
+ .paperdoll { grid-column:1; grid-row:1/4 }
+ .pack-avatar>:last-child { max-width:38px }
+ .pack-grid { max-height:min(24dvh,198px) }
+ .pack .compact-button { font-size:12px; padding:7px 5px }
+ .pack-card { padding:8px; font-size:12px }
+ .pack-card h4 { font-size:13px }
+ .pack-card header { gap:4px }
+ .pack-card small,.pack-meta,.pack-person header span { font-size:12px }
+ .pack-card .pixel-item { width:26px; height:26px }
+ .shop-row { gap:7px; padding:8px }
+ .shop-row>small { grid-column:2 }
+ .shop-row:has(>small) { grid-template-columns:36px 1fr auto }
+ .shop-row:has(>small) button { grid-column:3; grid-row:1/3 }
+ .brew-stage { gap:10px; padding:12px 5px }
+ .brew-chosen { gap:3px }
+ .brew-pot { transform:scale(.76); margin-inline:-5px }
+}

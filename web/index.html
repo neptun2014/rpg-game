@@ -9,9 +9,21 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css?v=20261216-gear" />
   <link rel="stylesheet" href="workshop.css?v=20261216-forge" />
+  <link rel="stylesheet" href="realm.css?v=20261216-smooth" />
+  <link rel="stylesheet" href="inventory.css?v=20261216-pixel" />
   <script type="importmap">
   { "imports": {
-    "app": "./main.js?v=20261216-forge",
+    "app": "./main.js?v=20261216-light",
+    "./game/landscape.js": "./game/landscape.js?v=20261216-light",
+    "./game/actors.js": "./game/actors.js?v=20261216-light",
+    "./game/ground.js": "./game/ground.js?v=20261216-light",
+    "./game/pixel.js": "./game/pixel.js?v=20261216-smooth",
+    "./game/spells.js": "./game/spells.js?v=20261216-pixel",
+    "./game/world.js?v=20261216-professions": "./game/world.js?v=20261216-pixel",
+    "./game/renderer.js?v=20261216-gear": "./game/renderer.js?v=20261216-light",
+    "./game/game.js?v=20261216-gear": "./game/game.js?v=20261216-pixel",
+    "./game/ui.js?v=20261216-forge": "./game/ui.js?v=20261216-smooth",
+    "./game/navigation.js?v=20261216-professions": "./game/navigation.js?v=20261216-pixel",
     "./game/attributes.js": "./game/attributes.js?v=20261216-gear",
     "./game/forge.js": "./game/forge.js?v=20261216-forge",
     "./game/alchemy.js?v=20261216-professions": "./game/alchemy.js?v=20261216-gear",
@@ -24,7 +36,6 @@
   <main id="game-root" aria-label="Realms of the Forgotten">
     <canvas id="world" aria-label="Two dimensional game world"></canvas>
     <div class="vignette" aria-hidden="true"></div>
-    <div class="grain" aria-hidden="true"></div>
     <div id="loading" class="loading"><span class="loading-mark">✦</span><span data-i18n="loading">הקסם מתעורר…</span></div>
 
     <section id="title-screen" class="screen title-screen hidden" aria-labelledby="game-title">

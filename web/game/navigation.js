@@ -5,6 +5,26 @@ import {homestead} from "./home.js?v=20261216-professions";
 import {services} from "./services.js";
 import {zones,npcs} from "./content.js?v=20261216-professions";
 import {chambers} from "./vaults.js";
+import {roadPoints} from "./world.js?v=20261216-professions";
+import {sideRoads} from "./ground.js";
+import {emblem} from "./heraldry.js";
+export function atlas(ui,g){
+ const {markers,pins,tools}=mapControls(ui,g);
+ const xy=(i,x,z)=>[32+x*.35,(i+(z+48)/96)*14];
+ const trail=(i,p,w)=>`<polyline points="${p.map(([x,z])=>xy(i,x,z)).join(" ")}" stroke-width="${w}" fill="none" stroke="#805930"/>`;
+ const bands=zones.map((zone,i)=>`<g opacity="${i>g.maxZone?.42:1}">
+   <rect x="15" width="78" y="${14*i}" height="14" fill="${zone.ground[0]}" opacity=".23"/>
+   <path d="M15 ${14*i}h78" stroke="#774a33" stroke-width=".2"/>
+   ${trail(i,roadPoints(zone),.86)}${sideRoads(zone.biome).map(([w,p])=>trail(i,p,w*.14)).join("")}
+   <text x="71" y="${14*i+8.2}" font-weight="bold" text-anchor="middle" fill="#412431" font-size="3.25">${zone.name[g.lang()]}</text></g>`).join("");
+ function dot(a,c){
+   if(!a)return "";
+   const [u,v]=xy(g.zoneIndex,a.x,a.z);
+   return `<circle cx="${u}" cy="${v}" r="1.65" fill="${c}" stroke="#37202a" stroke-width=".45" pointer-events="none"/>`;
+ }
+ const chart=`<div class="atlas"><span class="atlas-seal">${emblem()}</span><svg class="world-map" viewBox="10 -2 86 102" role="img" aria-label="${ui.tr("worldMap")}">${bands}${markers}${dot(g.objectivePosition(),"#ffc634")}${dot(g.player,"#fff")}${pins}</svg></div>`;
+ return {chart,tools};
+}
 export const icons={
  spellcraft:["✦","#cfabff","יצירת לחשים","Spellcraft"],training:["✪","#ffa875","אימון והתמחות","Training"],tools:["⚙","#8fd9d2","כלי איסוף","Tools"],
  smith:["⚒","#efd27d","נפח","Smith"],market:["◈","#f6cc66","מסחר","Trade"],alchemy:["⚗","#91e6c8","אלכימיה","Alchemy"],
@@ -27,9 +47,20 @@ export function mapControls(ui,g){
  const w=g.save.workshop,l=g.lang()==="he"?0:1,t=(he,en)=>l?en:he;
  const points=mapData(g,l),pins=w.pins||[];
  const shown=points.filter(n=>!ui.layer||ui.layer===n.type);
+ // Fan out crowded markers, leaving their true locations and pin targets intact.
+ const taken=[{x:32+g.player.x*.35,y:(g.zoneIndex+(g.player.z+48)/96)*14}];
+ const objective=g.objectivePosition();
+ if(objective)taken.push({x:32+objective.x*.35,y:(g.zoneIndex+(objective.z+48)/96)*14});
  const marker=(n,i)=>{
-   const [icon,color]=icons[n.type],x=32+n.x*.35,y=(n.zone+(n.z+48)/96)*14;
-   return `<g transform="translate(${x},${y})" opacity="${n.zone>g.maxZone?.4:1}" data-map-id="${i}"><title>${n.label} · ${n.x}, ${n.z}</title><circle r="1.9" fill="#132421" stroke="${color}" stroke-width=".36"/><text y="1" text-anchor="middle" fill="${color}" font-size="2.7">${icon}</text></g>`;
+   const [icon,color]=icons[n.type],u=32+n.x*.35,v=(n.zone+(n.z+48)/96)*14;
+   let x=u,y=v;
+   for(let j=0;j<140 && i>=0;j++){
+     if(y>=14*n.zone+1.8&&y<=14*n.zone+12.2&&x>=16&&x<=51&&taken.every(p=>Math.hypot(p.x-x,p.y-y)>4.15))break;
+     const r=3.9+Math.floor(j/16)*1.5;
+     x=u+r*Math.cos(j*Math.PI/8);y=v+r*Math.sin(j*Math.PI/8);
+   }
+   taken.push({x,y});
+   return `<g transform="translate(${x},${y})" opacity="${n.zone>g.maxZone?.4:1}" data-map-id="${i}"><title>${n.label} · ${n.x}, ${n.z}</title><path d="M0 0L${u-x} ${v-y}" stroke="#594128" stroke-width=".22" pointer-events="none"/><circle r="1.9" fill="#132421" stroke="${color}" stroke-width=".36"/><text y="1" text-anchor="middle" fill="${color}" font-size="2.7">${icon}</text></g>`;
  };
  const list=shown.filter(n=>n.zone===g.zoneIndex);
  const pinName=(p,i)=>{

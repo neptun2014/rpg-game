@@ -12,10 +12,13 @@ test("v5 migration preserves equipment and effects, bonuses are reversible",()=>
  s.alchemy.activeEffects.push(...["defense","magicResist","fireResist"].map(effect=>({effect,power:.95,remaining:10})));
  assert.ok(protection(g,"fire")>0);
  const base=g.baseHit();
- s.workshop.items.push({id:1,slot:"weapon",life:3,sources:[{stats:{damage:40}}]});
+ s.workshop.items.push({id:++s.workshop.serial,slot:"weapon",life:3,sources:[{stats:{damage:40}}]});
  s.workshop.equipped.weapon=1; g.refreshGear();assert.ok(g.baseHit()>base);
  delete s.workshop.equipped.weapon;g.refreshGear();assert.equal(g.baseHit(),base);
  assert.deepEqual(migrate(JSON.parse(JSON.stringify(s))),JSON.parse(JSON.stringify(s)));
+ const stale=structuredClone(s);
+ stale.workshop.serial=0;
+ assert.equal(migrate(stale).workshop.serial,1);
 });
 test("transaction accounts for repeated materials",()=>{
  const s=hero().save,before=structuredClone(s);

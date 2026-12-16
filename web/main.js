@@ -301,11 +301,45 @@ export async function init() {
   window.addEventListener("resize", () => renderer.setQuality(sharedSettings.quality));
 
   preview = new RPGGame(renderer, newSave(ui.lang === "he" ? "אורית" : "Orit", "warrior"), () => {});
-  preview.player.z = 20; preview.player.x = 5; preview.player.y = 1; preview.player.yaw = -.2; preview.lastCamera = null;
+  preview.zoom = 1.27; preview.player.z = -.8; preview.player.x = -8.2; preview.player.y = 1; preview.player.yaw = -.2; preview.lastCamera = null;
   ui.showTitle(saves.some(Boolean)); loading.style.opacity = "0"; setTimeout(() => loading.remove(), 650);
 
-  let lastRender=0;
+  // Bound work even on high refresh rate displays. A paused scene is static.
+  let nextFrame = 0, previousScene = null, wasPaused = false;
+  function suspend() {
+    cancelAnimationFrame(frame);
+    frame = lastTime = nextFrame = 0;
+    const audio = game?.audio;
+    if (audio) {
+      clearInterval(audio.timer);
+      audio.timer = null;
+      if (audio.context.state !== "closed") audio.context.suspend().catch(() => {});
+    }
+  }
+  function resume() {
+    if (document.hidden || frame) return;
+    game?.audio?.start();
+    frame = requestAnimationFrame(animate);
+  }
+  window.addEventListener("blur", suspend);
+  window.addEventListener("focus", resume);
+  window.addEventListener("pagehide", suspend);
+  window.addEventListener("pageshow", resume);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) suspend();
+    else if (document.hasFocus()) resume();
+  });
   function animate(time) {
+    frame = requestAnimationFrame(animate);
+    const paused = !!game && (!!ui.currentPanel || !ui.dialog.classList.contains("hidden"));
+    const changed = previousScene !== game || paused !== wasPaused;
+    if (!changed && time + .5 < nextFrame) return;
+    const interval = 1000 / (paused ? 2 : game ? 30 : 6);
+    nextFrame = changed || time - nextFrame >= interval ? time + interval : nextFrame + interval;
+    previousScene = game;
+    wasPaused = paused;
+    if (paused && !changed) return;
+    if (changed) lastTime = 0;
     const dt = Math.min(.05, lastTime ? (time - lastTime) / 1000 : .016); lastTime = time;
     const visibleGame = game || preview;
     if (game) {
@@ -330,15 +364,11 @@ export async function init() {
         if (touchActive && phoneControls.attacking) game.attack();
       }
     } else {
-      preview.time = (preview.time + dt / 300) % 1; preview.elapsed += dt; preview.player.yaw = -.2 + Math.sin(time * .00011) * .07; preview.player.x = 5 + Math.sin(time * .00017) * .55;
+      preview.time = (preview.time + dt / 300) % 1; preview.elapsed += dt; preview.player.yaw = -.2 + Math.sin(time * .00011) * .07; preview.player.x = -8.2 + Math.sin(time * .00017) * .55;
     }
-    if (visibleGame && (!ui.currentPanel || time-lastRender>=100)) {
-      visibleGame.render();
-      lastRender=time;
-    }
-    frame = requestAnimationFrame(animate);
+    if (visibleGame) visibleGame.render();
   }
-  frame = requestAnimationFrame(animate);
+  resume();
 
   window.__GAME = { get current() { return game; }, get saves() { return saves; }, get ui() { return ui; }, get preview() { return preview; }, get zone() { return game?.zoneIndex ?? 0; } };
   window.__APP = { ready: true, title: "Realms of the Forgotten", version: "1.0.0", get game() { return game; }, get saveSlots() { return saves; } };

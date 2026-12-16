@@ -9,6 +9,16 @@ import { campaignById, enemies, npcs, questFieldwork, siegeBoss, waterwheel, zon
 export const regionLength = 96;
 export const regionHalf = regionLength / 2;
 
+// Both the world and the parchment map follow these samples, including the
+// straightened ends where a trail crosses from one region to the next.
+export function roadPoints(zone) {
+  const pathWidth = zone.biome === "haven" ? 2 : 3.4;
+  return Array.from({ length: 49 }, (_, i) => {
+    const z = -regionHalf + i * 2;
+    return [Math.sin(z * .075) * pathWidth * Math.min(1, (regionHalf - Math.abs(z)) / 8), z];
+  });
+}
+
 const hash = (n) => { const x = Math.sin(n * 127.13 + 83.91) * 43758.5453; return x - Math.floor(x); };
 
 export function terrainHeight(zone, x, z) {
@@ -54,11 +64,7 @@ export function createWorld(renderer, zoneIndex, campaignId = "realm") {
   drawables.push({ mesh: m.terrain(zone), position: [0, 0, 0], scale: [1, 1, 1], rotation: 0 });
 
   // Draw one continuous, rounded path so it reads as a trail instead of square floor tiles.
-  const pathWidth = zone.biome === "haven" ? 2 : 3.4;
-  const pathPoints = Array.from({ length: 49 }, (_, i) => {
-    const z = -regionHalf + i * 2;
-    return [Math.sin(z * .075) * pathWidth * Math.min(1, (regionHalf - Math.abs(z)) / 8), z];
-  });
+  const pathPoints = roadPoints(zone);
   add(m.path(zone.biome === "haven" ? "#a69372" : palettes.stone, pathPoints), 0, 0, 1, 1, 1, 0.045);
   if (zone.biome === "haven") {
     add(m.water(palettes.water, 8.5), 10, 21, 1, 1, 1, 0.045, 0, true, 3.7);

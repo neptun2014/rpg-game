@@ -445,6 +445,7 @@ export class RPGGame {
     const dz = input.move?.z ?? (Number(Boolean(input.backward)) - Number(Boolean(input.forward)));
     const movement = Math.hypot(dx, dz);
     const sprinting = !this.player.blocking && !input.dodge && !this.activeDodge && input.sprint && this.save.stamina > 1 && movement > 0;
+    this.player.running = sprinting;
     const staminaPerSecond = this.player.blocking ? -17 : sprinting ? -8 + this.perkBonus("ranger-run") : 21;
     this.save.stamina = clamp(this.save.stamina + staminaPerSecond * dt, 0, 100);
     const manaRegen = this.manaFlow();
@@ -476,6 +477,7 @@ export class RPGGame {
       const step = speed * dt, beforeX = this.player.x, beforeZ = this.player.z;
       this.movePlayer(wx * step, wz * step);
       const traveled = Math.hypot(this.player.x - beforeX, this.player.z - beforeZ);
+      this.player.stride = ((this.player.stride || 0) + traveled * 2.9) % (Math.PI * 2);
       if (traveled > .003 && this.player.vy === 0 && this.elapsed >= this.nextFootstepAt) {
         this.audioCue("foot");
         this.nextFootstepAt = this.elapsed + (sprinting ? .24 : .37);
@@ -703,7 +705,9 @@ export class RPGGame {
 
   moveEffects(dt) {
     for (const effect of [...this.effects]) {
-      effect.life -= dt;
+      // The attack and its warning share one clock, including the first frame.
+      if (effect.kind === "enemyTelegraph") effect.life = effect.source.alive ? effect.source.telegraph : 0;
+      else effect.life -= dt;
       if (effect.kind === "projectile" || effect.kind === "enemyBolt") {
         const total = effect.maxLife || 0.38, raw = clamp(1 - effect.life / total, 0, 1), p = 1 - (1 - raw) * (1 - raw);
         effect.x = effect.startX + (effect.targetX - effect.startX) * p; effect.z = effect.startZ + (effect.targetZ - effect.startZ) * p;
@@ -1161,6 +1165,7 @@ export class RPGGame {
     if (this.defeated) return;
     if (this.player.attackCooldown > 0) return;
     this.player.attackCooldown = .58/(1+this.bonus("rate")); this.player.attack = 0.28; this.save.stats.attacked = true;
+    this.player.castColor = null;
     if (this.save.questIndex === 1) this.save.stats.training.attacked = true;
     const target = this.pickTarget(4.7, 0.48);
     if (target) {
@@ -1203,6 +1208,7 @@ export class RPGGame {
     const manaCost = this.manaCost(skill);
     if (this.save.mp < manaCost) { this.toast(this.t("needMana"), "warning"); return; }
     this.save.mp -= manaCost; this.cooldowns[index] = this.abilityCooldown(skill); this.save.stats.cast = true; this.player.attack = .18;
+    this.player.castColor = skill.color;
     this.skillReadyAt.set(skillId, this.elapsed + this.cooldowns[index]);
     track(this,"cast");
     if (this.save.questIndex === 1) this.save.stats.training.cast = true;
@@ -1347,7 +1353,7 @@ export class RPGGame {
     const targets = this.enemiesInRadius(effect, effect.radius);
     if (skill.trap && (effect.life <= 0 || targets.length === 0)) return;
     effect.life = 0;
-    this.effects.push({ kind: "zoneBurst", x: effect.x, z: effect.z, color: skill.color, radius: effect.radius, life: .36, maxLife: .36 });
+    this.effects.push({ kind: "zoneBurst", skillId: effect.skillId, x: effect.x, z: effect.z, color: skill.color, radius: effect.radius, life: .36, maxLife: .36 });
     this.spawnBurst(effect.x, effect.z, skill.color, 18);
     for (const enemy of targets) this.applyAbilityHit(enemy, effect.damage, effect.skillId);
   }
@@ -1834,12 +1840,12 @@ export class RPGGame {
     const scene = this.world.zone, camera = this.camera();
     const objective = this.objectivePosition();
     const markers = this.interactables.filter(node => {
-      if (node.kind === "waterwheel") return true;
+      if (["waterwheel","rune","altar"].includes(node.kind)) return true;
       if (node.kind !== "fieldwork") return this.canUseNode(node);
       return node.model !== "satchel" || !this.save.stats.fieldwork.includes(node.id);
     }).map(node => ({
       role: "marker", ...node,
-      complete: node.kind === "waterwheel" ? Boolean(this.save.stats.waterwheel) : node.kind === "fieldwork" && this.save.stats.fieldwork.includes(node.id),
+      complete: node.kind === "waterwheel" ? Boolean(this.save.stats.waterwheel) : node.used || node.kind === "fieldwork" && this.save.stats.fieldwork.includes(node.id),
       defending: this.fieldEncounter?.node.id === node.id && Boolean(node.hold),
       active: this.canUseNode(node),
     }));
@@ -1847,6 +1853,11 @@ export class RPGGame {
     const foes = this.enemies.filter((enemy) => enemy.alive && this.isBossActive(enemy)).map((enemy) => ({ ...enemy, role: "enemy", interactable: this.lockedEnemy === enemy.key }));
     const player = { role: "player", x: this.player.x, z: this.player.z, yaw: this.player.yaw, speed: this.player.speed, attack: this.player.attack, shielded: this.player.shieldUntil > this.elapsed, color: this.job.color, job: this.job.id, jobColor: this.job.id === "mage" ? "#6256a5" : this.job.id === "ranger" ? "#547a50" : this.job.id === "shadow" ? "#64415f" : this.job.id === "spellknight" ? "#3d7a84" : "#a25d48", skin: ({ dawn: "#d2a779", olive: "#b9865e", ember: "#865a49", moon: "#e2c1a7" })[this.save.appearance] || "#d2a779", equipped: {...this.save.equipment,...this.save.workshop.equipped} };
     player.empowered = this.player.empowerUntil > this.elapsed;
+    player.stride = this.player.stride;
+    player.running = this.player.running;
+    player.dodging = Boolean(this.activeDodge);
+    player.blocking = this.player.blocking;
+    player.castColor = player.attack > 0 ? this.player.castColor : null;
     player.defeated = this.defeated;
     const drops = this.pickups.map((item) => ({ ...item, role: "pickup", color: item.color || ({ herb: "#91d995", mote: "#d794ee", shard: "#88dded", ore: "#e3bd72" })[item.kind] || "#8de4cb" }));
     const sentries = this.inFortressMission() ? this.fortressSentries() : [];
@@ -1857,26 +1868,15 @@ export class RPGGame {
       markers.push({ ...fortressRoute.entrance, role: "marker", kind: "escapeTrail" });
     }
     const chest = this.chest && !this.chest.opened ? [{ role: "chest", x: this.chest.x, z: this.chest.z }] : [];
-    const pointKey = (x, z) => `${x.toFixed(2)}:${z.toFixed(2)}`;
-    if(!this.world.staticArt){
-      const markerKeys=new Set(this.world.interactables.map(n=>pointKey(n.x,n.z)));
-      this.world.staticArt=this.world.drawables.filter(item=>!markerKeys.has(pointKey(item.position[0],item.position[2])));
-    }
-    const drawables = [...this.world.staticArt];
-    const terrainBands = [{ zone: scene, offset: 0 }];
+    const terrainBands = [{ zone: scene, offset: 0, world: this.world }];
     for (const direction of [-1, 1]) {
       const index = this.zoneIndex + direction;
       if (!zones[index] || direction * this.player.z < 12) continue;
       const neighbor = this.worldAt(index);
       const offset = direction * regionLength;
-      terrainBands.push({ zone: neighbor.zone, offset });
-      const edge = item => direction * item.position[2] < -8 || item.mesh.type === "path";
-      for (const item of neighbor.drawables.filter(edge)) {
-        const [x, y, z] = item.position;
-        drawables.push({ ...item, position: [x, y, z + offset] });
-      }
+      terrainBands.push({ zone: neighbor.zone, offset, world: neighbor });
     }
-    this.renderer.render({ camera, zone: scene, terrainBands, drawables, sprites: [...markers,...(this.save.workshop.pins||[]).filter(p=>p.zone===this.zoneIndex).map(p=>({...p,kind:"pin",role:"marker",color:"#ff9471"})),...Object.values(this.followers||{}), ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.alchemyPower("vision") ? .5 : this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
+    this.renderer.render({ camera, zone: scene, terrainBands, restored: this.save.crystals.length, sprites: [...markers,...(this.save.workshop.pins||[]).filter(p=>p.zone===this.zoneIndex).map(p=>({...p,kind:"pin",role:"marker",color:"#ff9471"})),...Object.values(this.followers||{}), ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.alchemyPower("vision") ? .5 : this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
   }
 
   minimap(ctx, width, height, objective = null) {
