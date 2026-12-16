@@ -85,3 +85,13 @@ test("enchant capacity, rank costs and removal",()=>{
  assert.ok(inscribe(g,i.id,"slow","flow"));assert.equal(w.batches.length,0);
  assert.ok(inscribe(g,i.id,"slow",null,true));assert.equal(i.sources.length,4);
 });
+
+import {gather,deposits} from "../web/game/resources.js";
+test("depletion survives loading and gathering resumes after game time",()=>{
+ const g=hero(),n=deposits[0];Object.assign(g.player,{x:n.x,z:n.z});
+ assert.ok(gather(g,n));assert.ok(!gather(g,n));
+ const load=new RPGGame(g.renderer,structuredClone(g.save));Object.assign(load.player,{x:n.x,z:n.z});
+ assert.ok(!gather(load,n));load.save.workshop.clock+=46;assert.ok(gather(load,n));
+ assert.equal(load.save.inventory["metal:0"],2);
+ assert.equal(new Set(deposits.map(x=>x.id)).size,49);
+});

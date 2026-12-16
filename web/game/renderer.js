@@ -512,6 +512,15 @@ export function createRenderer(canvas, quality = "high") {
       ctx.shadowColor = color; ctx.shadowBlur = .8; ellipse(0, .13, .72 * pulse, .23, rgba(color, .22), rgba(color, .55), .05);
       polygon([[0, -.8], [.38, -.03], [.13, .58], [-.34, .18]], "#8ce1de", "#defcf0", .055);
       polygon([[0, -.8], [.38, -.03], [0, .08]], "#e7fff3", rgba("#ffffff", .6), .035);
+    } else if(kind==="resource"){
+      ellipse(0,.32,.88,.29,"#13281c77");
+      for(const side of [-1,1,0]){
+        ctx.save();ctx.rotate(side*.64);
+        if(sprite.plants)ellipse(0,-.24,.23,.62* pulse,"#438358",color,.05);
+        else polygon([[-.28,.25],[-.24,-.49],[0,-.89*pulse],[.28,-.36],[.22,.25]],color,"#443b45",.06);
+        ellipse(-.09,-.39,.065,.19,"#fff9");
+        ctx.restore();
+      }
     } else if (kind === "alchemy-lab") {
       ellipse(.1, .4, .96, .3, "rgba(10,18,18,.55)");
       polygon([[-.8,.2],[-.62,-.18],[.62,-.18],[.8,.2],[.52,.48],[-.5,.48]], "#443e3a", "#9c8d72", .08);

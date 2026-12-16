@@ -1,3 +1,4 @@
+import {gather} from "./resources.js";
 import { wear } from "./forge.js";
 import { migrate, equipment, strongest, protection } from "./attributes.js";
 import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261214-economy-alchemy";
@@ -213,6 +214,7 @@ export class RPGGame {
 
   canUseNode(node) {
     if (node.used) return false;
+    if(node.kind==="resource")return !(this.save.workshop.harvest[node.id]>this.save.workshop.clock);
     if (node.kind === "waterwheel") return this.currentQuest()?.id === "waterwheel";
     return node.kind !== "fieldwork" || (node.quest === this.currentQuest()?.id && node.id === this.nextFieldwork(node.quest)?.id);
   }
@@ -406,7 +408,7 @@ export class RPGGame {
 
   update(dt, input = {}) {
     if (this.defeated) return;
-    dt = Math.min(dt, 0.05); this.elapsed += dt; this.time = (this.time + dt / 240) % 1;
+    dt = Math.min(dt, 0.05); this.elapsed += dt; this.save.workshop.clock+=dt; this.time = (this.time + dt / 240) % 1;
     const alchemy = this.save.alchemy;
     alchemy.activeEffects = (alchemy.activeEffects || []).filter(effect => effect.remaining > 0);
     for (const effect of alchemy.activeEffects) { effect.remaining = Math.max(0, effect.remaining - dt);  }
@@ -908,6 +910,7 @@ export class RPGGame {
 
   refreshInteraction() {
     let best = null, bestD = 99;
+    for(const node of this.interactables)if(node.kind==="resource"&&this.near(node,this.player,9))this.save.workshop.notes[node.id]??=0;
     for (const npc of this.npcs) { const d = distance(npc, this.player); if (d < 4.2 && d < bestD) { best = { type: "npc", value: npc, d }; bestD = d; } }
     for (const item of this.interactables) if (item.kind !== "fieldwork" && this.canUseNode(item)) { const d = distance(item, this.player); if (d < 4.4 && d < bestD) { best = { type: "item", value: item, d }; bestD = d; } }
     if (this.chest && !this.chest.opened) { const d = distance(this.chest, this.player); if (d < 3.5 && d < bestD) { best = { type: "chest", value: this.chest, d }; bestD = d; } }
@@ -919,6 +922,7 @@ export class RPGGame {
     const lang = this.lang();
     if (entry.type === "npc") return entry.value.name[lang];
     if (entry.type === "chest") return lang === "he" ? "תיבת אוצר" : "Treasure cache";
+    if(entry.value.kind==="resource")return lang==="he"?"איסוף משאבים":"Gather resources";
     if(entry.value.kind==="enchant")return lang==="he"?"כישוף ציוד":"Enchant gear";
     if (entry.value.kind === "waterwheel") return lang === "he" ? "לכוון את חוגות גלגל המים" : "Adjust the waterwheel dials";
     if (entry.value.kind === "alchemy-lab") return lang === "he" ? "להשתמש בתחנת האלכימיה" : "Use the alchemy still";
@@ -1017,6 +1021,7 @@ export class RPGGame {
   }
 
   activate(item) {
+    if(item.kind==="resource")return gather(this,item);
     if(item.kind==="enchant"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"runes"});return;}
     if (item.kind === "alchemy-lab") { this.emit({ type: "panel", panel: "alchemy", station: item.id }); return; }
     if (item.kind === "fieldwork") return;
