@@ -1,3 +1,4 @@
+import {sheet} from "./details.js";
 import {labDefaults,labAction,labView} from "./lab.js";
 import {pay,names,fmt} from "./attributes.js";
 import {metals,kinds,qualities,branches,smith,findItem,signature,totals,preview,train,forge,changeGear,refineCost,repairCost,score,forgeLevel} from "./forge.js";
@@ -81,8 +82,8 @@ function gearView(c){
 }
 export function workshop(ui,g,tab="forge"){
  const c=context(g),{t,btn,s}=c;
- const tabs={lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
- return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
+ const tabs={sheet:t("תכונות","Stats"),lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
+ return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="sheet"?sheet(c,ui):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
 }
 export function workAction(ui,op,v){
  const g=ui.cb.game,c=context(g),{d,s,w,t}=c;

@@ -1,3 +1,4 @@
+import {ability,active,itemDetails,describe,potionStats} from "./details.js";
 import {knownTraits} from "./alchemy.js?v=20261216-workshop";
 import {names} from "./attributes.js";
 import { workshop, workAction, bindWork } from "./workshop.js";
@@ -235,6 +236,12 @@ export class GameUI {
     if (!state) return;
     const lang = this.lang, hero = state.hero, quest = state.quest, job = jobs.find((entry) => entry.id === hero.job) || jobs[0];
     $("#hero-name-hud").textContent = hero.name; $("#hero-level").textContent = `${this.tr("level")} ${hero.level}`; $("#hero-emblem").style.color = job.color; $("#hero-emblem").textContent = ["⚔", "✧", "➶", "◈", "✥"][jobs.indexOf(job)];
+    const strip=$("#status-effects");
+    if(strip&&this.cb.game){
+      const text=active(this.cb.game).filter(e=>!e.muted).map(e=>"✧ "+e.text).join("   ");
+      if(strip.textContent!==text)strip.textContent=text;
+      strip.hidden=!text;strip.title=text;
+    }
     $("#gold-count").textContent = `${hero.gold} ◈`;
     this.root.classList.toggle("night-vision", Boolean(hero.alchemy?.activeEffects?.some(effect => effect.effect === "vision")));
     $("#health-fill").style.width = `${Math.round(hero.hp / state.maxHp * 100)}%`;
@@ -509,8 +516,8 @@ export class GameUI {
     const items = Object.entries(itemNames).map(([key, name]) => ({ key, name: this.localized(name), count: inventory[key] || 0, rarity: rarity.find((r) => r.id === inventory[`rarity:${key}`]) || rarity[0] })).filter((item) => item.count > 0);
     items.push(...ingredients.filter(item => inventory[`ingredient:${item.id}`] > 0).map(item => ({ key: `ingredient:${item.id}`, name: this.localized(item.name), count: inventory[`ingredient:${item.id}`], rarity: rarity[item.rarity - 1] || rarity[0] })));
     items.push(...potions.filter(item => inventory[`potion:${item.id}`] > 0).map(item => ({ key: `potion:${item.id}`, name: this.localized(item.name), count: inventory[`potion:${item.id}`], rarity: rarity[1] })));
-    const itemTiles = items.map((item) => `<div class="item-card" style="--rarity:${item.rarity.color}"><span class="item-icon">${item.key.startsWith("ingredient:") || item.key.startsWith("potion:") ? "⚗" : ({ herb: "❋", mote: "✧", shard: "◈", potion: "⚗", sword: "⚔", cloak: "◉", relic: "⌘", ore: "⬡" })[item.key]}</span><strong>${safe(item.name)} ×${item.count}</strong><small>${this.lang === "he" ? item.rarity.he : item.rarity.en}</small></div>`).join("");
-    return `${this.panelHeader(this.tr("inventory"), `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("crystalCount", { count: game.save.crystals.length })}`)}<button class="compact-button" data-action="work" data-op="go" data-value="forge">⚒ ${this.lang==="he"?"בית המלאכה וציוד":"Workshop & gear"}</button><div class="inventory-layout"><div><div class="item-grid">${itemTiles || `<div class="empty-note" style="grid-column:1/-1">${this.tr("noItems")}</div>`}</div><div class="inventory-actions"><button class="compact-button" data-action="potion">⚗ ${this.tr("usePotion")} · ${inventory.potion || 0}</button><button class="compact-button" data-action="open-alchemy">⚗ ${this.lang === "he" ? "ספר האלכימיה" : "Alchemy book"}</button><button class="compact-button" data-action="achievements">✦ ${this.tr("achievementList")}</button></div></div><aside class="equipment-panel"><h3>${this.tr("equipment")}</h3><div class="equipment-line"><span>${this.tr("weapon")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.weapon)?.name || game.save.equipment.weapon || "—")}</span></div><div class="equipment-line"><span>${this.tr("armor")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.armor)?.name || game.save.equipment.armor || "—")}</span></div><div class="equipment-line"><span>${this.tr("level")}</span><span>${game.save.level} / 50</span></div><div class="equipment-line"><span>${this.tr("xp")}</span><span>${game.save.xp} / ${game.levelNeed()}</span></div><div class="equipment-line"><span>${this.tr("crystals")}</span><span>${game.save.crystals.length} / 5</span></div><div class="inventory-actions"><button class="compact-button" data-action="pause-action" data-value="save">${this.tr("saveNow")}</button><button class="compact-button" data-action="pause-action" data-value="export">${this.tr("exportSave")}</button></div></aside></div>`;
+    const itemTiles = items.map((item) => `<div class="item-card" style="--rarity:${item.rarity.color}"><span class="item-icon">${item.key.startsWith("ingredient:") || item.key.startsWith("potion:") ? "⚗" : ({ herb: "❋", mote: "✧", shard: "◈", potion: "⚗", sword: "⚔", cloak: "◉", relic: "⌘", ore: "⬡" })[item.key]}</span><strong>${safe(item.name)} ×${item.count}</strong><small>${this.lang === "he" ? item.rarity.he : item.rarity.en}</small><small>${safe(itemDetails(game,item.key))}</small></div>`).join("");
+    return `${this.panelHeader(this.tr("inventory"), `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("crystalCount", { count: game.save.crystals.length })}`)}<button class="compact-button" data-action="work" data-op="go" data-value="forge">⚒ ${this.lang==="he"?"בית המלאכה וציוד":"Workshop & gear"}</button><button class="compact-button" data-action="work" data-op="go" data-value="sheet">✦ ${this.lang==="he"?"תכונות הדמות":"Character stats"}</button><div class="inventory-layout"><div><div class="item-grid">${itemTiles || `<div class="empty-note" style="grid-column:1/-1">${this.tr("noItems")}</div>`}</div><div class="inventory-actions"><button class="compact-button" data-action="potion">⚗ ${this.tr("usePotion")} · ${inventory.potion || 0}</button><button class="compact-button" data-action="open-alchemy">⚗ ${this.lang === "he" ? "ספר האלכימיה" : "Alchemy book"}</button><button class="compact-button" data-action="achievements">✦ ${this.tr("achievementList")}</button></div></div><aside class="equipment-panel"><h3>${this.tr("equipment")}</h3><div class="equipment-line"><span>${this.tr("weapon")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.weapon)?.name || game.save.equipment.weapon || "—")}</span></div><div class="equipment-line"><span>${this.tr("armor")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.armor)?.name || game.save.equipment.armor || "—")}</span></div><div class="equipment-line"><span>${this.tr("level")}</span><span>${game.save.level} / 50</span></div><div class="equipment-line"><span>${this.tr("xp")}</span><span>${game.save.xp} / ${game.levelNeed()}</span></div><div class="equipment-line"><span>${this.tr("crystals")}</span><span>${game.save.crystals.length} / 5</span></div><div class="inventory-actions"><button class="compact-button" data-action="pause-action" data-value="save">${this.tr("saveNow")}</button><button class="compact-button" data-action="pause-action" data-value="export">${this.tr("exportSave")}</button></div></aside></div>`;
   }
 
   renderAchievements(game) {
@@ -544,7 +551,7 @@ export class GameUI {
     const spellCard = (id) => {
       const skill = skills[id], cost = skill.cost ?? skillCosts[id] ?? 1;
       const cooldownLabel = this.lang === "he" ? "ש׳ טעינה" : "s cooldown";
-      const details = [typeLabels[skill.type], `${game.manaCost(skill)} ${labels.mana}`, `${Number(game.abilityCooldown(skill).toFixed(1))} ${cooldownLabel}`].filter(Boolean).join(" · ");
+      const details = ability(game,id);
       return `<article class="skill-node spell-card"><strong style="color:${skill.color}">${skill.glyph} ${safe(this.localized(skill.name))}</strong>${skill.desc ? `<p>${safe(this.localized(skill.desc))}</p>` : ""}<p>${details}</p><button data-action="learn-skill" data-value="${id}" ${learned.has(id) || game.save.skillPoints < cost ? "disabled" : ""}>${learned.has(id) ? this.tr("unlocked") : `${labels.learn} · ${cost} ${labels.points}`}</button></article>`;
     };
     const classPowers = Object.keys(skills).filter(id => skills[id].job === game.save.job)
@@ -557,7 +564,7 @@ export class GameUI {
       const rankWord = he ? "דרגה" : "Rank";
       const button = cost === null ? (he ? "דרגה מרבית" : "Max rank") :
         `${rank ? (he ? "לשדרג" : "Upgrade") : this.tr("unlock")} · ${cost} ${labels.points}`;
-      const ranks = rank > 0 ? `<small class="perk-ranks">${this.perkRankValue(game, id, rank)}${cost === null ? "" : ` → ${this.perkRankValue(game, id, rank + 1)}`}</small>` : "";
+      const ranks = rank >= 0 ? `<small class="perk-ranks">${rank?this.perkRankValue(game, id, rank):0}${cost === null ? "" : ` → ${this.perkRankValue(game, id, rank + 1)}`}</small>` : "";
       return `<article class="skill-node ${rank ? "unlocked" : ""}"><strong>${safe(title)} · ${rankWord} ${rank}/${maxPerkRank}</strong><p>${safe(desc)}</p>${ranks}<button data-action="perk" data-value="${id}" ${cost === null || game.save.skillPoints < cost ? "disabled" : ""}>${button}</button></article>`;
     };
     const upgradeCards = classUpgrades[game.save.job].map(upgrade =>
@@ -595,7 +602,7 @@ export class GameUI {
     const discovered = [...new Set([...state.recipes,...potions.filter(p=>inventory["potion:"+p.id]>0).map(p=>p.id)])].map(id => potions.find(item => item.id === id)).filter(Boolean).map(potion => {
       const count = inventory[`potion:${potion.id}`] || 0;
       const active = state.activeEffects.find(item => item.effect === potion.effect);
-      return `<article class="shop-row"><span class="shop-icon">⚗</span><span><strong>${safe(this.localized(potion.name))} ×${count}</strong><small>${safe(this.localizedEffect(potion.effect))} · ${potion.duration ? `${Math.round(potion.duration)}s` : he ? "מיידי" : "Instant"}${active ? ` · ${Math.ceil(active.remaining)}s` : ""}</small></span><button data-action="use-alchemy" data-value="${potion.id}" ${count ? "" : "disabled"}>${he ? "שימוש" : "Use"}</button></article>`;
+      return `<article class="shop-row"><span class="shop-icon">⚗</span><span><strong>${safe(this.localized(potion.name))} ×${count}</strong><small>${describe(game,{...potion,...potionStats(game,potion)})}${active ? ` · ${Math.ceil(active.remaining)}s` : ""}</small></span><button data-action="use-alchemy" data-value="${potion.id}" ${count ? "" : "disabled"}>${he ? "שימוש" : "Use"}</button></article>`;
     }).join("");
     const unstable = inventory["potion:unstable-mixture"] || 0;
     const book = `${discovered}${unstable ? `<article class="shop-row"><span class="shop-icon">⚗</span><span><strong>${he ? "תערובת לא יציבה" : "Unstable mixture"} ×${unstable}</strong><small>${he ? "תוצר ניסוי חלש" : "Weak experiment result"}</small></span></article>` : ""}`;

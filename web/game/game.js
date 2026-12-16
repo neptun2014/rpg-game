@@ -1143,7 +1143,7 @@ export class RPGGame {
     if (this.save.questIndex === 1) this.save.stats.training.cast = true;
     const ranged = isRangedSkill(skillId, skill);
     const rangedBonus = ranged ? 1 + this.perkBonus("ranger-focus") : 1;
-    const range = (skill.range || 0) + (ranged ? this.perkBonus("ranger-range") : 0);
+    const range = this.skillRange(skillId,skill);
     let abilityBase = Math.round((skill.damage || 0) * (1 + (this.save.level - 1) * .045) * this.job.stats.damage * (1 + this.perkBonus("mastery")) * rangedBonus);
     if (skill.discharge && this.player.shieldUntil > this.elapsed) {
       abilityBase *= 2;
@@ -1246,6 +1246,7 @@ export class RPGGame {
     this.audioCue(spellSound); this.checkQuest(); this.emitHud();
   }
 
+  skillRange(id,skill) { return (skill.range||0)+(isRangedSkill(id,skill)?this.perkBonus("ranger-range"):0); }
   manaCost(skill) { return Math.round(skill.mana * (1 - this.perkBonus("mage-economy"))); }
   abilityCooldown(skill) { return skill.cooldown * (1 - this.perkBonus("spellknight-haste")); }
   remainingCooldown(id) { return Math.max(0, (this.skillReadyAt.get(id) || 0) - this.elapsed); }

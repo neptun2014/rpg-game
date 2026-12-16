@@ -16,3 +16,8 @@
 @keyframes needle {from{left:0}to{left:100%}}
 @keyframes temper {from{border-color:#ffcf80}}
 @media(max-width:600px){.work button,.work select {min-height:42px}.work article {padding:11px}.work input{font-size:16px}}
+
+#status-effects {position:absolute;top:32%;left:2%;color:#a4edcf;background:#0d1a1cdd;border:1px solid #93c8ac66;max-width:26vw;padding:6px;font-size:12px;white-space:pre;overflow:auto;z-index:3}
+.phone-ui #status-effects {top:29%;font-size:10px;max-width:38vw}
+.item-card {height:auto;overflow-wrap:anywhere}
+.item-card small {display:block;white-space:normal}

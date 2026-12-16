@@ -61,3 +61,14 @@ test("65 ingredients, deterministic reactions, bounded payouts, multi-effect use
  s.hp=5;s.mp=3;assert.ok(useBatch(g,b.id));assert.ok(s.hp>5);assert.equal(useBatch(g,b.id),false);
  assert.equal(s.workshop.journal.length,1);
 });
+
+import {ability,sheet,active} from "../web/game/details.js";
+import {skills} from "../web/game/content.js";
+test("ability numbers and effect priority",()=>{
+ const g=hero();
+ for(const id of Object.keys(skills))assert.doesNotMatch(ability(g,id),/NaN|undefined/);
+ g.applyElixir({effect:"speed",power:.3,duration:5},"fast");
+ g.applyElixir({effect:"speed",power:.2,duration:8},"steady");
+ assert.equal(active(g).filter(e=>!e.muted).length,1);
+ assert.equal(g.alchemyPower("speed"),.3);
+});
