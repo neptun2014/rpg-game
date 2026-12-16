@@ -521,7 +521,8 @@ export function createRenderer(canvas, quality = "high") {
       ellipse(0,-.6,.16,.075,"#e4f6c2",color,.04);
     } else if (kind === "fieldwork") {
       drawFieldObject(sprite, time);
-    } else if (kind === "rune") {
+    } else if (kind === "rune" || kind === "enchant") {
+      if(kind==="enchant")ellipse(0,.49,1.1*pulse,.42,"#714e8599",color,.08);
       polygon([[-.48, .48], [-.53, -.61], [-.29, -1], [.28, -1.06], [.52, -.68], [.47, .48]], "#536870", "#a9bcba", .08);
       ctx.strokeStyle = color; ctx.lineWidth = .09; ctx.beginPath();
       ctx.moveTo(-.25, .16); ctx.lineTo(0, -.7); ctx.lineTo(.28, .16); ctx.moveTo(-.15, -.28); ctx.lineTo(.16, -.28); ctx.stroke();

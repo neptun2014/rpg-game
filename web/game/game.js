@@ -1,7 +1,7 @@
 import { wear } from "./forge.js";
 import { migrate, equipment, strongest, protection } from "./attributes.js";
 import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261214-economy-alchemy";
-import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261214-economy-alchemy";
+import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261216-workshop";
 import { GameAudio } from "./audio.js";
 import { ingredients, matchPotion, potions } from "./alchemy.js?v=20261216-workshop";
 
@@ -553,7 +553,7 @@ export class RPGGame {
         if ((d > range || retreat) && enemy.frozen <= 0) {
           const side = this.world.colliders.find((c) => Math.hypot(enemy.x - c.x, enemy.z - c.z) < c.radius + 1.2);
           const steer = side ? (side.x - enemy.x) * dz - (side.z - enemy.z) * dx > 0 ? -1 : 1 : 0;
-          const speed = enemy.speed * (enemy.boss && enemy.phase > 1 ? 1.42 : 1.18) * (1-Math.min(.75,this.alchemyPower("slow")));
+          const speed = enemy.speed * (enemy.boss && enemy.phase > 1 ? 1.42 : 1.18) * (1-Math.min(.75,this.alchemyPower("slow")+(enemy.chilled>this.elapsed?this.bonus("slow"):0)));
           const direction = retreat ? -.6 : 1;
           const tx = (direction * dx + steer * -dz * .7) / (d || 1) * speed * dt;
           const tz = (direction * dz + steer * dx * .7) / (d || 1) * speed * dt;
@@ -615,6 +615,8 @@ export class RPGGame {
     const guardCost = 20 - this.perkBonus("warrior-block");
     if (this.player.blocking && this.save.stamina >= guardCost && this.inFront(enemy, .05)) {
       this.save.stamina -= guardCost;
+      if(this.bonus("guard"))this.player.shieldUntil=Math.max(this.player.shieldUntil,this.elapsed+this.bonus("guard"));
+      if(this.bonus("pulse"))this.hitEnemy(enemy,this.bonus("pulse"),"pulse");
       if (this.hasPerk("warrior-counter")) this.player.counterUntil = this.elapsed + 4;
       this.save.mp = Math.min(this.maxMp(), this.save.mp + this.perkBonus("spellknight-mana"));
       this.toast(this.lang() === "he" ? "חסימה מוצלחת" : "Perfect guard", "reward");
@@ -917,6 +919,7 @@ export class RPGGame {
     const lang = this.lang();
     if (entry.type === "npc") return entry.value.name[lang];
     if (entry.type === "chest") return lang === "he" ? "תיבת אוצר" : "Treasure cache";
+    if(entry.value.kind==="enchant")return lang==="he"?"כישוף ציוד":"Enchant gear";
     if (entry.value.kind === "waterwheel") return lang === "he" ? "לכוון את חוגות גלגל המים" : "Adjust the waterwheel dials";
     if (entry.value.kind === "alchemy-lab") return lang === "he" ? "להשתמש בתחנת האלכימיה" : "Use the alchemy still";
     const labels = {
@@ -1014,6 +1017,7 @@ export class RPGGame {
   }
 
   activate(item) {
+    if(item.kind==="enchant"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"runes"});return;}
     if (item.kind === "alchemy-lab") { this.emit({ type: "panel", panel: "alchemy", station: item.id }); return; }
     if (item.kind === "fieldwork") return;
     if (item.kind === "waterwheel") { this.openWaterwheel(); return; }
@@ -1333,6 +1337,7 @@ export class RPGGame {
     const critChance = this.criticalChance();
     const critical = Math.random() < critChance;
     damage = Math.round(damage * (critical ? 1.6 : 1));
+    if(this.bonus("slow"))enemy.chilled=this.elapsed+2;
     const damageDealt = Math.min(enemy.hp, damage);
     if (this.alchemyPower("lifesteal")) this.healPlayer(damageDealt * this.alchemyPower("lifesteal"));
     const steal = (skills[skillId]?.steal || 0) + (critical ? this.perkBonus("shadow-leech") : 0);

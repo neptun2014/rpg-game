@@ -72,3 +72,16 @@ test("ability numbers and effect priority",()=>{
  assert.equal(active(g).filter(e=>!e.muted).length,1);
  assert.equal(g.alchemyPower("speed"),.3);
 });
+
+import {inscribe} from "../web/game/runes.js";
+test("enchant capacity, rank costs and removal",()=>{
+ const g=hero(),s=g.save,w=s.workshop;
+ s.gold=500;s.inventory["metal:1"]=4; Object.assign(g.player,{x:10,z:4});
+ const i=forge(g,{kind:0,parts:[1,1,1,1]},3);
+ w.batches.push({product:3,count:3});assert.ok(!inscribe(g,i.id,"flow"));
+ Object.assign(g.player,{x:19,z:-5});
+ assert.ok(inscribe(g,i.id,"flow"));assert.ok(inscribe(g,i.id,"flow"));
+ i.capacity=8;assert.ok(!inscribe(g,i.id,"slow"));assert.equal(w.batches[0].count,1);
+ assert.ok(inscribe(g,i.id,"slow","flow"));assert.equal(w.batches.length,0);
+ assert.ok(inscribe(g,i.id,"slow",null,true));assert.equal(i.sources.length,4);
+});

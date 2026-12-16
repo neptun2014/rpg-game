@@ -1,3 +1,4 @@
+import {altars} from "./runes.js";
 import { campaignById, enemies, npcs, questFieldwork, siegeBoss, waterwheel, zones } from "./content.js?v=20261214-economy-alchemy";
 
 export const regionLength = 96;
@@ -147,7 +148,7 @@ export function createWorld(renderer, zoneIndex, campaignId = "realm") {
     5: { altars: [[-12, -7], [0, 3], [12, -7]], crystal: [0, 15], boss: [0, -28] },
     6: { boss: [0, -25] },
   }[zoneIndex] || {};
-  const interactables = [];
+  const interactables = altars.filter(x=>x.zone===zoneIndex).map(x=>({...x,id:"enchant-"+zoneIndex,kind:"enchant",color:"#dbadff"}));
   if (zoneIndex === 0) interactables.push({ ...waterwheel, id: "waterwheel", kind: "waterwheel", color: "#abdbc7" });
   if ([0, 2, 5].includes(zoneIndex)) {
     const [x, z] = ({ 0: [19, 2], 2: [25, 12], 5: [-20, 17] })[zoneIndex];
