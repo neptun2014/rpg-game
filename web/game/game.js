@@ -9,6 +9,7 @@ import {track} from "./guilds.js?v=20261216-professions";
 import {castDesign,savedSpells} from "./spells.js";
 import {gather} from "./resources.js";
 import { wear } from "./forge.js";
+import {weaponSlots} from "./gear-types.js";
 import { migrate, equipment, strongest, protection } from "./attributes.js";
 import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261216-professions";
 import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261216-professions";
@@ -1162,7 +1163,11 @@ export class RPGGame {
     this.player.attackCooldown = .58/(1+this.bonus("rate")); this.player.attack = 0.28; this.save.stats.attacked = true;
     if (this.save.questIndex === 1) this.save.stats.training.attacked = true;
     const target = this.pickTarget(4.7, 0.48);
-    if (target) { const damage = this.baseHit(); this.hitEnemy(target, damage, "melee"); if(!target.dummy)wear(this,"weapon"); }
+    if (target) {
+      const damage = this.baseHit();
+      this.hitEnemy(target, damage, "melee");
+      if(!target.dummy)for(const slot of weaponSlots)wear(this,slot);
+    }
     else { this.audioCue("swing"); this.spawnSlash(); }
     this.checkQuest(); this.emitHud();
   }
@@ -1589,7 +1594,10 @@ export class RPGGame {
     this.save.hp=Math.min(this.save.hp,this.maxHp());
     this.save.mp=Math.min(this.save.mp,this.maxMp());
   }
-  legacy(slot) { return this.save.equipment[slot] && !this.save.workshop.equipped[slot]; }
+  legacy(slot) {
+    const equipped=this.save.workshop.equipped;
+    return this.save.equipment[slot] && (slot==="weapon"?!weaponSlots.some(key=>equipped[key]):!equipped[slot]);
+  }
   baseHit() { return Math.round((24+this.save.level*1.35+(this.legacy("weapon")?12:0)+this.bonus("damage"))*this.job.stats.damage*(1+this.perkBonus("mastery"))); }
   criticalChance() { return Math.min(.85,.11+(this.job.id==="shadow"?.12:0)+this.perkBonus("shadow-edge")+this.bonus("crit")); }
   manaFlow() { return 2.5+this.perkBonus("mage-flow")+this.bonus("flow")+(this.player.manaFlowUntil>this.elapsed?6:0); }
@@ -1837,7 +1845,7 @@ export class RPGGame {
     }));
     const people = this.npcs.map((npc) => ({ ...npc, role: "npc", interactable: this.closest?.type === "npc" && this.closest.value.id === npc.id }));
     const foes = this.enemies.filter((enemy) => enemy.alive && this.isBossActive(enemy)).map((enemy) => ({ ...enemy, role: "enemy", interactable: this.lockedEnemy === enemy.key }));
-    const player = { role: "player", x: this.player.x, z: this.player.z, yaw: this.player.yaw, speed: this.player.speed, attack: this.player.attack, shielded: this.player.shieldUntil > this.elapsed, color: this.job.color, job: this.job.id, jobColor: this.job.id === "mage" ? "#6256a5" : this.job.id === "ranger" ? "#547a50" : this.job.id === "shadow" ? "#64415f" : this.job.id === "spellknight" ? "#3d7a84" : "#a25d48", skin: ({ dawn: "#d2a779", olive: "#b9865e", ember: "#865a49", moon: "#e2c1a7" })[this.save.appearance] || "#d2a779", equipped: this.save.equipment };
+    const player = { role: "player", x: this.player.x, z: this.player.z, yaw: this.player.yaw, speed: this.player.speed, attack: this.player.attack, shielded: this.player.shieldUntil > this.elapsed, color: this.job.color, job: this.job.id, jobColor: this.job.id === "mage" ? "#6256a5" : this.job.id === "ranger" ? "#547a50" : this.job.id === "shadow" ? "#64415f" : this.job.id === "spellknight" ? "#3d7a84" : "#a25d48", skin: ({ dawn: "#d2a779", olive: "#b9865e", ember: "#865a49", moon: "#e2c1a7" })[this.save.appearance] || "#d2a779", equipped: {...this.save.equipment,...this.save.workshop.equipped} };
     player.empowered = this.player.empowerUntil > this.elapsed;
     player.defeated = this.defeated;
     const drops = this.pickups.map((item) => ({ ...item, role: "pickup", color: item.color || ({ herb: "#91d995", mote: "#d794ee", shard: "#88dded", ore: "#e3bd72" })[item.kind] || "#8de4cb" }));

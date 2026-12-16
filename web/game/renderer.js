@@ -8,6 +8,7 @@ const rgba = (color, alpha) => {
 };
 
 export function createRenderer(canvas, quality = "high") {
+  const questArrow = document.getElementById("quest-arrow");
   const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
   if (!ctx) throw new Error("Canvas 2D is unavailable in this browser.");
   const patterns = new Map();
@@ -747,17 +748,23 @@ export function createRenderer(canvas, quality = "high") {
     ctx.restore();
   }
 
-  function drawEdgeGuide(objective, focusX, focusZ, scale, width, height) {
+  function positionQuestArrow(objective, focusX, focusZ, scale, width, height) {
+    if (!questArrow) return;
+    questArrow.classList.toggle("hidden", !objective);
     if (!objective) return;
     const dx = (objective.x - focusX) * scale, dy = (objective.z - focusZ) * scale;
-    const boundX = width / 2 - 32, boundY = height / 2 - 42;
-    if (Math.abs(dx) < boundX - 20 && Math.abs(dy) < boundY - 20) return;
+    const boundX = Math.max(1,width / 2 - 32), boundY = Math.max(1,height / 2 - 42);
     const factor = Math.min(boundX / Math.max(Math.abs(dx), .001), boundY / Math.max(Math.abs(dy), .001));
-    const x = width / 2 + dx * factor, y = height / 2 + dy * factor, angle = Math.atan2(dy, dx);
-    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
-    ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fillStyle = "rgba(18,27,26,.88)"; ctx.fill(); ctx.strokeStyle = "rgba(247,216,145,.84)"; ctx.lineWidth = 1.4; ctx.stroke();
-    polygon([[8, 0], [-5, -5.5], [-2.5, 0], [-5, 5.5]], "#f4d68d");
-    ctx.restore();
+    let x = dx * factor, y = dy * factor, angle = Math.atan2(dy, dx);
+    if (factor >= 1) {
+      // Point at a visible goal without covering the character standing on it.
+      const gap = Math.min(boundY, Math.max(40, 1.3 * scale + 19));
+      x = dx;
+      const below = dy - gap < -boundY || (dy > 0 && dy + gap <= boundY);
+      y = below ? dy + gap : dy - gap;
+      angle = y < dy ? Math.PI / 2 : -Math.PI / 2;
+    }
+    questArrow.style.transform = `translate3d(${x}px,${y}px,0) rotate(${angle}rad)`;
   }
 
   function render(scene) {
@@ -820,7 +827,7 @@ export function createRenderer(canvas, quality = "high") {
     }
     ctx.restore();
 
-    drawEdgeGuide(scene.objective, focusX, focusZ, scale, width, height);
+    positionQuestArrow(scene.objective, focusX, focusZ, scale, width, height);
 
     const night = Math.max(0, 1 - Math.sin(timeOfDay * Math.PI));
     if (night > .02) { ctx.fillStyle = `rgba(13,21,43,${night * .25})`; ctx.fillRect(0, 0, width, height); }

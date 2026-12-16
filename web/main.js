@@ -1,8 +1,8 @@
-import { createRenderer } from "./game/renderer.js?v=20261216-professions";
-import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js?v=20261216-professions";
+import { createRenderer } from "./game/renderer.js?v=20261216-gear";
+import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js?v=20261216-gear";
 import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js?v=20261216-professions";
 import { createWorld } from "./game/world.js?v=20261216-professions";
-import { GameUI } from "./game/ui.js?v=20261216-professions";
+import { GameUI } from "./game/ui.js?v=20261216-gear";
 import { bindPhoneControls, usesTouchLayout } from "./game/phone-controls.js";
 
 const SAVE_KEY = "realms-forgotten-saves-v1";

@@ -1,3 +1,4 @@
+import {restoreGearSlots} from "./gear-types.js";
 export const cap = (n, max = 1) => Math.min(max, Math.max(0, n));
 export const names = {
   hp:["חיים","Health"],mp:["מאנה","Mana"],damage:["נזק בסיס","Base hit"],speed:["מהירות","Speed"],
@@ -21,6 +22,7 @@ export function migrate(save) {
   for (const key of ["equipped","training","harvest","notes"]) w[key] ||= {};
   for (const key of ["items","plans","journal","batches"]) if (!Array.isArray(w[key])) w[key] = [];
   for (const key of ["serial","xp","clock"]) if (!Number.isFinite(w[key])) w[key]=0;
+  restoreGearSlots(w);
   return save;
 }
 export function strongest(save,key) {
@@ -31,7 +33,7 @@ export function strongest(save,key) {
 export function equipment(save) {
   const sources=[], total={};
   for(const item of save.workshop.items) {
-    if(save.workshop.equipped[item.slot]!==item.id || item.life<=0) continue;
+    if(save.workshop.equipped[item.slot]!==item.id || item.stored || item.life<=0) continue;
     for(const part of item.sources) {
       sources.push({item:item.name,...part});
       for(const [k,v] of Object.entries(part.stats)) total[k]=(total[k]||0)+v;

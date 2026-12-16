@@ -91,6 +91,11 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 
 .hud { position: absolute; z-index: 4; inset: 0; pointer-events: none; padding: var(--safe) clamp(14px, 2vw, 30px) max(16px, env(safe-area-inset-bottom)); }
 .hud button, .hud .glass-card, .dialog-screen, .overlay { pointer-events: auto; }
+#quest-arrow {
+  position:absolute; left:50%; top:50%; width:36px; height:36px; z-index:50;
+  margin:-18px 0 0 -18px; pointer-events:none; user-select:none;
+  filter:drop-shadow(0 2px 4px #000b); will-change:transform;
+}
 .hud-top { display: grid; grid-template-columns: minmax(220px, 340px) 1fr minmax(132px, 180px); align-items: start; gap: 8px 20px; }
 .side-quest-card { grid-column: -2 / -1; grid-row: 2; width: min(100%, 180px); justify-self: end; padding: 8px; border-radius: 2px; }
 [dir="rtl"] .side-quest-card { grid-column: 1; justify-self: start; }

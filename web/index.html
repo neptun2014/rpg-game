@@ -7,10 +7,17 @@
   <meta name="description" content="Realms of the Forgotten — a story-rich, browser-based 2D fantasy RPG." />
   <title>Realms of the Forgotten</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="styles.css?v=20261216-professions" />
-  <link rel="stylesheet" href="workshop.css?v=20261216-professions" />
+  <link rel="stylesheet" href="styles.css?v=20261216-gear" />
+  <link rel="stylesheet" href="workshop.css?v=20261216-gear" />
   <script type="importmap">
-  { "imports": { "app": "./main.js?v=20261216-professions" } }
+  { "imports": {
+    "app": "./main.js?v=20261216-gear",
+    "./game/attributes.js": "./game/attributes.js?v=20261216-gear",
+    "./game/forge.js": "./game/forge.js?v=20261216-gear",
+    "./game/alchemy.js?v=20261216-professions": "./game/alchemy.js?v=20261216-gear",
+    "./game/workshop.js?v=20261216-professions": "./game/workshop.js?v=20261216-gear",
+    "./game/lab.js?v=20261216-professions": "./game/lab.js?v=20261216-gear"
+  } }
   </script>
 </head>
 <body>
@@ -99,6 +106,10 @@
       <div id="crosshair" class="crosshair hidden"><i></i><i></i><i></i><i></i></div>
       <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
       <div id="floating-layer" class="floating-layer" aria-hidden="true"></div>
+      <svg id="quest-arrow" class="hidden" viewBox="0 0 36 36" aria-hidden="true" focusable="false">
+        <circle cx="18" cy="18" r="16" fill="#111e1d" stroke="#f8d58a" stroke-width="1.8"/>
+        <path d="M29 18 10 10 14 18 10 26Z" fill="#ffe29d"/>
+      </svg>
     </section>
 
     <section id="dialog" class="dialog-screen hidden" role="dialog" aria-modal="true">

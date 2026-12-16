@@ -1,4 +1,6 @@
 import {pay,cap} from "./attributes.js";
+import {kinds,isWeapon} from "./gear-types.js";
+export {kinds};
 
 const labels = [
  "ברזל|Iron","עץ שחר|Dawnwood","צור|Flint","קוורץ אור|Light quartz","פלדה|Steel",
@@ -16,11 +18,6 @@ export const metals=labels.map((name,i)=>{
  life:28+hard*4+flex*2,rate:(flex-weight+5)/250,damage:(hard+weight+rarity)/4,
  defense:(hard+weight+rarity*2)/950,capacity:Math.ceil((magic+flex)/5),price:5+i%5+rarity**2*3};
 });
-export const kinds=[
- ["חרב","Sword","weapon",1,0,0],["מגן","Shield","shield",.18,1,.25],["מטה","Staff","weapon",.55,0,1],
- ["קשת","Bow","weapon",.85,0,.35],["שריון","Armor","armor",0,1.2,.1],["מגפיים","Boots","boots",0,.4,.15],
- ["קסדה","Helm","helm",0,.6,.25],["טבעת","Ring","ring",.15,.1,.55],["קמע","Amulet","amulet",0,.2,.6]
-];
 export const qualities=["פגומה|Flawed","בסיסית|Basic","טובה|Fine","מעולה|Excellent","יצירת מופת|Masterwork"].map(s=>s.split("|"));
 export const branches=["נשקים|Weapons","מיגון|Armor","ציוד קסום|Mystic","חומרים נדירים|Rare materials","שדרוגים|Refining"].map(s=>s.split("|"));
 export const forgeLevel=w=>Math.min(20,1+Math.floor(Math.sqrt(w.xp/25)));
@@ -37,14 +34,14 @@ export function preview(g,d,q=1,old=null) {
  if(!type||parts.length!==4||parts.some(m=>!m)||!qualities[q]) return null;
  const [,,slot,attack,armor,arcane]=type;
  const rank=old?.rank||0,rarity=Math.max(...parts.map(m=>m.rarity));
- const spec=slot==="weapon"?0:arcane>=.5?2:1;
+ const spec=isWeapon(slot)?0:arcane>=.5?2:1;
  const mastery=old?.mastery??((w.training[spec]||0)+(rarity>=2?w.training[3]||0:0));
  const factor=(.7+q*.15)*(1+rank*.09+mastery*.05);
  const sources=parts.map((m,i)=>{
    const k=factor*[1.5,1,.85,.65][i];
    const stats={damage:m.damage*k*attack,defense:m.defense*k*armor,spell:m.magic*k*arcane/270,
      hp:Math.round(m.hard*k*armor*.6),mp:Math.round(m.magic*k*arcane*.5),
-     rate:slot==="weapon"?m.rate*factor*(i===1?2:.5):0,
+     rate:isWeapon(slot)?m.rate*factor*(i===1?2:.5):0,
      speed:slot==="boots"?(m.flex+12-m.weight)*k/460:0,crit:i===3?m.magic*k/650:0};
    return {metal:m.id,stats:Object.fromEntries(Object.entries(stats).filter(([,v])=>v))};
  });

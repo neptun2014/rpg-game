@@ -1,3 +1,4 @@
+import {isWeapon} from "./gear-types.js";
 import {professionGuide} from "./navigation.js?v=20261216-professions";
 import {nearService} from "./services.js";
 import {archiveView,legacy} from "./archive.js";
@@ -41,16 +42,22 @@ export function trialView({g,t,btn}){
  ${btn("energy","−10",-10)} <bdi>⚡ ${a.energy} / 50</bdi> ${btn("energy","+10",10)}
  ${btn("finish",t("הצגת התוצאה","See result"),"",a.hits.length===3)} ${btn("cancel",t("ביטול","Cancel"))}</article>`;
 }
+function comparisonBase(g,slot,current){
+ if(current)return current.life?totals(current):{};
+ if(isWeapon(slot)&&g.legacy("weapon"))return {damage:12};
+ if(slot==="armor"&&g.legacy("armor"))return {hp:16};
+ return {};
+}
 function forgeView(c){
  const {s,g,d,w,l,t,btn,select,input,stats,delta}=c;
  const old=findItem(w,d.edit),p=preview(g,d,old?.quality??d.q,old);
  const equipped=findItem(w,w.equipped[p.slot]);
- const base=equipped?(equipped.life?totals(equipped):{}):g.legacy(p.slot)?p.slot==="weapon"?{damage:12}:{hp:16}:{};
+ const base=comparisonBase(g,p.slot,equipped);
  const plan=w.plans.find(v=>signature(v)===signature(d));
  const bill=d.parts.filter((v,i)=>v!==old?.parts[i]);
  const needs=[...new Set(bill)].map(v=>[metals[v],bill.filter(k=>k===v).length]);
  const ready=smith(g)&&bill.length&&s.gold>=p.cost&&needs.every(([m,n])=>s.inventory[m.key]>=n);
- const parts=[p.slot==="weapon"?t("גוף הנשק","Body"):t("ליבה","Core"),t("מסגרת או ידית","Frame or grip"),t("גביש","Crystal"),t("רונה","Rune")];
+ const parts=[isWeapon(p.slot)?t("גוף הנשק","Body"):t("ליבה","Core"),t("מסגרת או ידית","Frame or grip"),t("גביש","Crystal"),t("רונה","Rune")];
  return `<p>${smith(g)?t("בחרו רכיבים, השיגו את החסר ולחצו על פעימה במרכז הפס.","Pick parts, buy missing supplies and strike the middle of the bar."):t("לתצוגה בלבד. גשו לנפח בכפר כדי ליצור.","Preview only. Visit the Haven smith to craft.")}</p>
  <div class="work-grid"><article>
  ${old?`<h3>${esc(old.name)}</h3>${btn("new",t("חזרה ליצירה","New design"))}`:select("kind",t("סוג","Type"),kinds.map((k,i)=>[i,k[l]]),d.kind)+input("name",t("שם אישי","Custom name"),d.name)}
@@ -78,14 +85,18 @@ function forgeView(c){
 }
 function gearView(c){
  const {g,w,t,l,btn,stats,delta}=c;
- return `<p>${t("לבישה מחליפה ציוד באותו מקום. לנשק ולשריון יש בלאי בפגיעה. לתיקון ושיפור גשו לנפח.","Equipping replaces the same slot. Weapons and armor wear on hits. Visit the smith for repairs and upgrades.")}</p><div class="work-grid">`+
+ const wornItems=w.items.filter(i=>!i.stored&&w.equipped[i.slot]===i.id);
+ return `<aside><strong>${t("ציוד שלבשתם","Equipped gear")} · <bdi>${wornItems.length}/${kinds.length}</bdi></strong>
+ <div class="worn-list">${wornItems.map(i=>`<span>${kinds[i.kind][l]} · ${esc(i.name)} ${i.life?"✓":t("דרוש תיקון","Broken")}</span>`).join("")}</div>
+ ${t("אפשר ללבוש פריט אחד מכל סוג, כולל חרב, קשת ומטה יחד. רק פריט מאותו סוג יוחלף.","Equip one of each type, including a sword, bow and staff together. Only a matching type is replaced.")}</aside>
+ <div class="work-grid">`+
  w.items.filter(i=>!i.stored).map(i=>{
   const worn=w.equipped[i.slot]===i.id,up=preview(g,i,i.quality,{...i,rank:i.rank+1}),at=smith(g);
   const current=findItem(w,w.equipped[i.slot]);
   return `<article><h3>${worn?"✓ ":""}${esc(i.name)} +${i.rank}</h3>${kinds[i.kind][l]} · ${tiers[i.rarity][l]} · ${qualities[i.quality][l]} · ${i.life}/${i.max} · ◆ ${i.sources.reduce((n,x)=>n+(x.load||0),0)}/${i.capacity}
-  <p>${stats(totals(i))}</p>${worn?"":delta(totals(i),current?totals(current):g.legacy(i.slot)?i.slot==="weapon"?{damage:12}:{hp:16}:{})}
+  <p>${stats(totals(i))}</p>${worn?"":delta(totals(i),comparisonBase(g,i.slot,current))}
   <details><summary>${t("מקורות","Sources")}</summary>${i.sources.map(x=>`<p>${metals[x.metal]?.name[l]||x.rune} · ${stats(x.stats)}</p>`).join("")}</details>
-  ${btn("wear",worn?t("הסרה","Unequip"):t("לבישה","Equip"),i.id,worn||i.life>0)}
+  ${btn("wear",worn?t("הסרה","Unequip"):current?t("החלפת ","Replace ")+current.name:t("לבישה","Equip"),i.id,worn||i.life>0)}
   ${at?`${btn("edit",t("רכיבים","Parts"),i.id)}
   ${i.life<i.max?btn("repair",t("תיקון","Repair")+" "+repairCost(i)+" ◈",i.id,at):""}
   ${i.rank<5?`<details><summary>${t("שיפור","Upgrade")} +${i.rank+1}</summary>${delta(totals(up),totals(i))} · ◆ +1 · ♥ ${up.max} ${btn("refine",refineCost(w,i)+" ◈",i.id,at)}</details>`:""}

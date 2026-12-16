@@ -3,6 +3,10 @@
 .work-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:12px}
 .work article {min-width:0;padding:14px;border:1px solid #c8ae7544;background:linear-gradient(140deg,#324c4444,#0d1518aa);margin-block:8px;animation:temper .24s ease-out}
 .work h3 {font-size:17px;color:#f4d38c;margin:0 0 6px}
+.worn-list {display:flex;flex-wrap:wrap;gap:5px;margin-block:6px}
+.worn-list span {background:#122621;border:1px solid #7fd9b455;border-radius:5px;padding:4px 8px;color:#afe6cf;font-size:12px}
+.equipment-line {gap:10px;overflow-wrap:anywhere}
+.equipment-line span:last-child {text-align:end}
 .work label,.work small {display:block;margin:6px 0;color:#bcd8cd}
 .work input,.work select {display:block;color:#fff0cf;background:#122321;border:1px solid #b99c6666;width:100%;padding:9px;font:inherit;border-radius:4px}
 .work summary {cursor:pointer;color:#efcb84;padding-block:5px}

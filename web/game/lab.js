@@ -21,7 +21,7 @@ export function labView(c){
  const detail=x=>`<p>${x.ids.map(id=>material(id).name[g.lang()]).join(" + ")}</p>
  <small>${t("יציבות","Stability")} ${Math.round(x.stability*100)}% · ${t("איכות","Quality")} ${Math.round(x.quality*100)}% · ${t("שווי חומרים","Inputs")} ${x.value} ◈ · ${t("מכירה ליחידה","Sale each")} ${x.sale} ◈</small>
  ${[0,9].includes(x.product)?x.effects.map(e=>`<p>✧ ${effectLine(e,l)}</p>`).join("")||t("תערובת לא יציבה","Unstable mixture"):
- [null,t("בסיס לכישוף","Enchanting base"),t("תיקון נשק","Weapon repair")+" +"+Math.round(x.quality*55),t("זרז לכישוף","Enchanting catalyst"),t("לכישוף ציוד","For enchanting"),t("רסיס גביש +1","Crystal shard +1"),t("לחריטת רונה","For inscriptions"),t("פתיחת תיבה בטווח 14","Open chest within 14"),metals[Math.floor(x.quality*6)].name[l]+" +1"][x.product]}`;
+ [null,t("בסיס לכישוף","Enchanting base"),t("תיקון הנשק השחוק ביותר","Repair most worn weapon")+" +"+Math.round(x.quality*55),t("זרז לכישוף","Enchanting catalyst"),t("לכישוף ציוד","For enchanting"),t("רסיס גביש +1","Crystal shard +1"),t("לחריטת רונה","For inscriptions"),t("פתיחת תיבה בטווח 14","Open chest within 14"),metals[Math.floor(x.quality*6)].name[l]+" +1"][x.product]}`;
  const rows=arr=>arr.map((v,i)=>[i,v[l]]);
  const filtered=w.journal.filter(x=>(!d.effect||x.effects.some(e=>e.effect===d.effect))&&(!d.ingredient||x.ids.includes(d.ingredient))&&x.quality>=d.minimum&&x.sale>=d.price);
  const researchPanel=station?`<p>${t("בחרו 2–5 מרכיבים בספר האלכימיה. תכונה כפולה מחזקת ב־8%. אש וקרח מבטלים זה את זה. שילוב נוסף דורש 55% יציבות.","Pick 2–5 ingredients in the codex. Repeated traits add 8%. Fire and ice cancel each other. Extra effects require 55% stability.")}</p>

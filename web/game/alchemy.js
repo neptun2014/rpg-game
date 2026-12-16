@@ -1,3 +1,4 @@
+import {isWeapon} from "./gear-types.js";
 export const ingredients = [
   { id: "moonleaf", name: { he: "עלה ירח", en: "Moonleaf" }, zone: 0, rarity: 1, value: 7, traits: ["heal", "cleanse"] },
   { id: "sunpetal", name: { he: "עלי כותרת שמש", en: "Sunpetal" }, zone: 0, rarity: 1, value: 8, traits: ["heal", "fire"] },
@@ -133,8 +134,9 @@ export function useBatch(g,id,sell=false){
    if(!b.effects.length)return false;
    for(const e of b.effects)g.applyElixir(e,b.name||e.id);
  }else if(b.product===2){
-   const i=w.items.find(i=>i.id===w.equipped.weapon);
-   if(!i||i.life===i.max)return false;
+   const i=w.items.filter(i=>isWeapon(i.slot)&&w.equipped[i.slot]===i.id&&i.life<i.max)
+     .sort((a,b)=>a.life/a.max-b.life/b.max)[0];
+   if(!i)return false;
    i.life=Math.min(i.max,i.life+Math.round(b.quality*55));g.refreshGear();
  }else if(b.product===7){
    if(!g.chest||g.chest.opened||!g.near(g.chest,g.player,14))return false;
