@@ -1,4 +1,5 @@
 import {pay} from "./attributes.js";
+import {track} from "./guilds.js";
 import {classUpgrades,skills,skillCosts,skillsByJob,perkValues} from "./content.js?v=20261216-workshop";
 import {metals} from "./forge.js";
 export const safeCamp=g=>g.elapsed-g.lastConflictAt>=6&&!g.enemies.some(e=>e.alive&&!e.dummy&&g.isBossActive(e)&&g.near(e,g.player,9));
@@ -59,6 +60,7 @@ export function reaction(g,e,id){
  const prior=e.until>g.elapsed?e.element:null;
  const combo=prior===1&&el===3||prior===4&&el===0||prior===8&&el===7;
  if(combo){g.audioCue("lightning");g.spawnRing(e.x,e.z,"#ffdf96");g.emitFloat("✦ +35%","crit",e);}
+ if(combo)track(g,"combo");
  if(prior===1&&el===2)e.frozen=Math.max(e.frozen||0,3.9);
  e.element=el;e.until=g.elapsed+(skill.span||4);
  const ward=e.boss&&wards[e.id];

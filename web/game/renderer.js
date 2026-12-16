@@ -512,6 +512,11 @@ export function createRenderer(canvas, quality = "high") {
       ctx.shadowColor = color; ctx.shadowBlur = .8; ellipse(0, .13, .72 * pulse, .23, rgba(color, .22), rgba(color, .55), .05);
       polygon([[0, -.8], [.38, -.03], [.13, .58], [-.34, .18]], "#8ce1de", "#defcf0", .055);
       polygon([[0, -.8], [.38, -.03], [0, .08]], "#e7fff3", rgba("#ffffff", .6), .035);
+    } else if(kind==="guild"){
+      ellipse(0,.44,.75,.22,"#18262288");
+      polygon([[-.09,.46],[-.09,-1.52],[.09,-1.52],[.09,.46]],"#876448","#ffda82",.04);
+      polygon([[0,-1.45],[1.35,-1.45],[1.1,-1],[1.35,-.58],[0,-.58]],"#752b46",color,.08);
+      ellipse(.55,-1,.2,.22,color);
     } else if(kind==="resource"){
       ellipse(0,.32,.88,.29,"#13281c77");
       for(const side of [-1,1,0]){

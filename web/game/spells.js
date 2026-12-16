@@ -5,7 +5,7 @@ const colors=["#ff9766","#86baff","#95efff","#ffe69a","#caffee","#efa878","#9ae3
 const forms=pairs(["כדור|Orb","קרן|Ray","גל|Wave","מגן|Shield","טבעת|Ring","מערבולת|Vortex","אזור|Field"]);
 const moves=pairs(["התבייתות|Seeking","פיצול|Split","שרשרת|Chain","מתמשך|Sustain","התרחבות|Expand","השהיה|Delay"]);
 export const spellDefaults={element:0,form:0,move:0,force:24,reach:12,velocity:18,span:3,spellName:""};
-const unlock=g=>Math.min(5,g.maxZone+Math.floor(g.save.questCompleted.length/3)+(g.save.workshop.books||0));
+const unlock=g=>Math.min(5,g.maxZone+Math.floor(g.save.questCompleted.length/3)+(g.save.workshop.books||0)+(g.save.workshop.guilds?.[1]||0));
 export function design(d){
  const {element,form,move,force,reach,velocity,span}=d;
  if(![element,form,move,force,reach,velocity,span].every(Number.isInteger)||!elements[element]||!forms[form]||!moves[move]||force<12||force>48||reach<6||reach>20||velocity<10||velocity>30||span<1||span>6)return null;

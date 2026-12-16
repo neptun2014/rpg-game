@@ -1,3 +1,4 @@
+import {guilds} from "./guilds.js";
 import {turnIn,orders,offer,buyRare} from "./paths.js";
 import {deposits} from "./resources.js";
 import {altars} from "./runes.js";
@@ -505,6 +506,7 @@ export class GameUI {
     const bands = zones.map((zone, index) => `<g><rect x="9" y="${index * bandHeight}" width="82" height="${bandHeight}" fill="${zone.ground[0]}" opacity="${index > game.maxZone ? .32 : .8}"/><text x="67" y="${yAt(index) + 1.4}" text-anchor="middle" fill="#f7ecce" font-size="3.4">${safe(this.localized(zone.name))}</text></g>`).join("");
     const goal = objective ? `<circle cx="${32 + objective.x * .35}" cy="${yAt(current, objective.z)}" r="2.15" fill="#ffce6a"/>` : "";
     const landmarks = [
+      ...guilds.map(p=>({...p,type:"guild",name:p.name[this.lang==="he"?0:1]})),
       ...altars.map(p=>({...p,type:"enchant",name:this.lang==="he"?"כישוף":"Enchant"})),
       ...deposits.filter(p=>game.save.workshop.notes[p.id]!=null).map(p=>({...p,type:"resource",name:this.lang==="he"?"איסוף":"Gather"})),
       { type: "market", zone: 0, x: 10, z: 4, name: this.lang === "he" ? "סוחרי הכפר" : "Haven merchants" },
@@ -514,11 +516,11 @@ export class GameUI {
       { type: "alchemy", zone: 2, x: 25, z: 12, name: this.lang === "he" ? "תחנת אלכימיה במערה" : "Delve alchemy station" },
       { type: "alchemy", zone: 5, x: -20, z: 17, name: this.lang === "he" ? "תחנת אלכימיה במקדש" : "Temple alchemy station" },
     ].map(item => {
-      const [color,glyph]={market:["#f1cf77","◈"],alchemy:["#8de4cb","⚗"],enchant:["#dca3ff","✧"],resource:["#b4ed82","⬡"]}[item.type];
+      const [color,glyph]={guild:["#ffd6a4","⚑"],market:["#f1cf77","◈"],alchemy:["#8de4cb","⚗"],enchant:["#dca3ff","✧"],resource:["#b4ed82","⬡"]}[item.type];
       return `<g class="map-landmark" opacity="${item.zone > game.maxZone ? .4 : 1}"><title>${safe(item.name)}</title><circle cx="${32 + item.x * .35}" cy="${yAt(item.zone, item.z)}" r="2.2" fill="#182522" stroke="${color}" stroke-width=".55"/><text x="${32 + item.x * .35}" y="${yAt(item.zone, item.z) + 1.15}" text-anchor="middle" fill="${color}" font-size="3.1">${glyph}</text></g>`;
     }).join("");
     const hint = this.lang === "he" ? "השביל מחבר בין האזורים. למעלה צפון ולמטה דרום." : "Follow the road between regions. North is up. South is down.";
-    return `${this.panelHeader(this.tr("worldMap"), hint)}<div class="map-layout"><svg class="world-map" viewBox="0 -2 100 102" role="img" aria-label="${this.tr("worldMap")}">${bands}<path d="M32 0 V98" stroke="#dfc58f" stroke-width="1.5"/>${landmarks}${goal}<circle cx="${32 + game.player.x * .35}" cy="${yAt(current, game.player.z)}" r="1.7" fill="#fff" stroke="#324238" stroke-width=".6"/></svg><div class="map-legend"><div style="color:#dca3ff">✧ ${this.lang==="he"?"כישוף":"Enchant"}</div><div style="color:#b4ed82">⬡ ${this.lang==="he"?"משאבים":"Resources"}</div><div><span class="map-dot" style="background:white"></span>${this.tr("playerMarker")}</div><div><span class="map-dot" style="background:#ffce6a"></span>${this.tr("questMarker")}</div><div><span class="map-dot" style="background:#f1cf77"></span>${this.lang === "he" ? "מסחר וסוחרים" : "Shops and merchants"}</div><div><span class="map-dot" style="background:#8de4cb"></span>${this.lang === "he" ? "תחנות אלכימיה" : "Alchemy stations"}</div></div></div>`;
+    return `${this.panelHeader(this.tr("worldMap"), hint)}<div class="map-layout"><svg class="world-map" viewBox="0 -2 100 102" role="img" aria-label="${this.tr("worldMap")}">${bands}<path d="M32 0 V98" stroke="#dfc58f" stroke-width="1.5"/>${landmarks}${goal}<circle cx="${32 + game.player.x * .35}" cy="${yAt(current, game.player.z)}" r="1.7" fill="#fff" stroke="#324238" stroke-width=".6"/></svg><div class="map-legend"><div>⚑ ${this.lang==="he"?"גילדות":"Guilds"}</div><div style="color:#dca3ff">✧ ${this.lang==="he"?"כישוף":"Enchant"}</div><div style="color:#b4ed82">⬡ ${this.lang==="he"?"משאבים":"Resources"}</div><div><span class="map-dot" style="background:white"></span>${this.tr("playerMarker")}</div><div><span class="map-dot" style="background:#ffce6a"></span>${this.tr("questMarker")}</div><div><span class="map-dot" style="background:#f1cf77"></span>${this.lang === "he" ? "מסחר וסוחרים" : "Shops and merchants"}</div><div><span class="map-dot" style="background:#8de4cb"></span>${this.lang === "he" ? "תחנות אלכימיה" : "Alchemy stations"}</div></div></div>`;
   }
 
   renderInventory(game) {

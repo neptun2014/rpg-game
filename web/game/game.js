@@ -1,4 +1,5 @@
 import {reaction,caravan} from "./paths.js";
+import {track} from "./guilds.js";
 import {castDesign,savedSpells} from "./spells.js";
 import {gather} from "./resources.js";
 import { wear } from "./forge.js";
@@ -629,6 +630,7 @@ export class RPGGame {
     const guardCost = 20 - this.perkBonus("warrior-block");
     if (this.player.blocking && this.save.stamina >= guardCost && this.inFront(enemy, .05)) {
       this.save.stamina -= guardCost;
+      track(this,"block");
       if(this.bonus("guard"))this.player.shieldUntil=Math.max(this.player.shieldUntil,this.elapsed+this.bonus("guard"));
       if(this.bonus("pulse"))this.hitEnemy(enemy,this.bonus("pulse"),"pulse");
       if (this.hasPerk("warrior-counter")) this.player.counterUntil = this.elapsed + 4;
@@ -935,6 +937,7 @@ export class RPGGame {
     if (entry.type === "npc") return entry.value.name[lang];
     if (entry.type === "chest") return lang === "he" ? "תיבת אוצר" : "Treasure cache";
     if(entry.value.kind==="resource")return lang==="he"?"איסוף משאבים":"Gather resources";
+    if(entry.value.kind==="guild")return entry.value.name[lang==="he"?0:1];
     if(entry.value.kind==="enchant")return lang==="he"?"כישוף ציוד":"Enchant gear";
     if (entry.value.kind === "waterwheel") return lang === "he" ? "לכוון את חוגות גלגל המים" : "Adjust the waterwheel dials";
     if (entry.value.kind === "alchemy-lab") return lang === "he" ? "להשתמש בתחנת האלכימיה" : "Use the alchemy still";
@@ -1034,6 +1037,7 @@ export class RPGGame {
 
   activate(item) {
     if(item.kind==="resource")return gather(this,item);
+    if(item.kind==="guild"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"guilds"});return;}
     if(item.kind==="enchant"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"runes"});return;}
     if (item.kind === "alchemy-lab") { this.emit({ type: "panel", panel: "alchemy", station: item.id }); return; }
     if (item.kind === "fieldwork") return;
@@ -1161,6 +1165,7 @@ export class RPGGame {
     if (this.save.mp < manaCost) { this.toast(this.t("needMana"), "warning"); return; }
     this.save.mp -= manaCost; this.cooldowns[index] = this.abilityCooldown(skill); this.save.stats.cast = true; this.player.attack = .18;
     this.skillReadyAt.set(skillId, this.elapsed + this.cooldowns[index]);
+    track(this,"cast");
     if (this.save.questIndex === 1) this.save.stats.training.cast = true;
     const ranged = isRangedSkill(skillId, skill);
     const rangedBonus = ranged ? 1 + this.perkBonus("ranger-focus") : 1;
@@ -1635,6 +1640,7 @@ export class RPGGame {
     const base = ingredient?.value ? Math.floor(ingredient.value * .55) : potion ? Math.floor(potion.value * .4) : (key === "potion:unstable-mixture" ? 2 : ({ herb: 3, mote: 4, shard: 9, ore: 6, relic: 15, potion: 8, sword: 56, cloak: 42 }[key] || 0));
     if (!base) return false;
     this.save.inventory[key]--; this.save.gold += Math.max(1, base);
+    track(this,"trade");
     if (key.startsWith("potion:") && this.save.inventory[key] <= 0) delete this.save.inventory[`quality:${key}`];
     this.emitHud(); this.autosave(); return true;
   }

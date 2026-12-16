@@ -123,3 +123,13 @@ test("respec, presets and one-off sales",()=>{
  g.setZone(1,1);Object.assign(g.player,{x:8,z:-3});s.inventory["metal:1"]=6;
  assert.ok(turnIn(g,3));assert.ok(!turnIn(g,3));assert.equal(s.inventory["metal:1"],3);
 });
+
+import {guilds,guildAction,track} from "../web/game/guilds.js";
+test("guild location, multiple memberships, no repeated reward",()=>{
+ const g=hero(),s=g.save;
+ assert.equal(guilds.flatMap(x=>x.tasks).length,30);
+ for(const i of [0,2,5]){const {x,z}=guilds[i];Object.assign(g.player,{x,z});assert.ok(guildAction(g,i));}
+ assert.ok(!guildAction(g,0));Object.assign(g.player,{x:-14,z:8});
+ track(g,"block");track(g,"block");assert.ok(guildAction(g,0));assert.ok(!guildAction(g,0));
+ assert.equal(s.reputation.guild0,1);
+});
