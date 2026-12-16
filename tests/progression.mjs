@@ -153,3 +153,12 @@ test("home storage and harvest cannot be duplicated",()=>{
  assert.ok(act("plant",0));assert.ok(!act("reap",0));s.workshop.clock+=100;
  assert.ok(act("reap",0));assert.ok(!act("reap",0));assert.equal(s.inventory["ingredient:moonleaf"],2);
 });
+
+import {friends,recruit,updateFriends,companionAction} from "../web/game/friends.js";
+test("one pet and companion, commands, obstacle recovery",()=>{
+ const g=hero();
+ for(const f of [friends[0],friends[10]]){Object.assign(g.player,{x:f.x,z:f.z});assert.ok(recruit(g,f));assert.ok(!recruit(g,f));}
+ updateFriends(g,.05);assert.equal(Object.keys(g.followers).length,2);
+ assert.ok(companionAction(g,{},"command","friend0|1"));
+ const x=g.followers.pet.x;g.player.x+=12;updateFriends(g,.05);assert.equal(g.followers.pet.x,x);assert.ok(g.near(g.player,g.followers.ally,5));
+});

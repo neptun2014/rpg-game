@@ -512,6 +512,18 @@ export function createRenderer(canvas, quality = "high") {
       ctx.shadowColor = color; ctx.shadowBlur = .8; ellipse(0, .13, .72 * pulse, .23, rgba(color, .22), rgba(color, .55), .05);
       polygon([[0, -.8], [.38, -.03], [.13, .58], [-.34, .18]], "#8ce1de", "#defcf0", .055);
       polygon([[0, -.8], [.38, -.03], [0, .08]], "#e7fff3", rgba("#ffffff", .6), .035);
+    } else if(kind==="friend"){
+      ellipse(0,.38,.58,.17,"#10241f66");
+      ctx.translate(0,Math.sin(time*4+x)*.07);
+      if(sprite.ally){
+        polygon([[-.56,.35],[0,-.82],[.56,.35]],color,"#352b28",.06);
+        ellipse(0,-.57,.33,.37,"#bf966c","#453a32",.05);
+      }else{
+        for(const k of [-1,1])ellipse(.39*k,-.32,.15+.05*(sprite.index%3),.3*pulse,color,"#293c40",.06);
+        ellipse(0,-.06,.48,.41,color,"#293c40",.06);
+        ellipse(0,.08,.25,.17,"#fff7d6");
+      }
+      for(const k of [-1,1])ellipse(.16*k,sprite.ally?-.56:-.13,.046,.075,"#16252c");
     } else if(kind==="home"){
       polygon([[-.6,.4],[-.6,-.44],[0,-1],[.6,-.44],[.6,.4]],"#705141",color,.07);ellipse(0,-.16,.18,.26,color);
     } else if(kind==="guild"){

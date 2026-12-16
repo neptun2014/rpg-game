@@ -1,3 +1,4 @@
+import {milestone,recruit,updateFriends} from "./friends.js";
 import {atHome} from "./home.js";
 import {sky,updateSky} from "./sky.js";
 import {reaction,caravan} from "./paths.js";
@@ -226,6 +227,7 @@ export class RPGGame {
   }
 
   canUseNode(node) {
+    if(node.kind==="friend")return !this.save.workshop.party?.[node.id];
     if (node.used) return false;
     if(node.kind==="resource")return !(this.save.workshop.harvest[node.id]>this.save.workshop.clock);
     if (node.kind === "waterwheel") return this.currentQuest()?.id === "waterwheel";
@@ -482,7 +484,7 @@ export class RPGGame {
       if (this.player.y <= ground) { this.player.y = ground; this.player.vy = 0; }
     }
     this.crossRegionBoundary();
-    this.moveEnemies(dt);
+    this.moveEnemies(dt);if(!this.defeated)updateFriends(this,dt);
     if (this.defeated) return;
     this.moveEffects(dt);
     if (this.defeated) return;
@@ -631,7 +633,7 @@ export class RPGGame {
     const guardCost = 20 - this.perkBonus("warrior-block");
     if (this.player.blocking && this.save.stamina >= guardCost && this.inFront(enemy, .05)) {
       this.save.stamina -= guardCost;
-      track(this,"block");
+      track(this,"block");milestone(this,"block");
       if(this.bonus("guard"))this.player.shieldUntil=Math.max(this.player.shieldUntil,this.elapsed+this.bonus("guard"));
       if(this.bonus("pulse"))this.hitEnemy(enemy,this.bonus("pulse"),"pulse");
       if (this.hasPerk("warrior-counter")) this.player.counterUntil = this.elapsed + 4;
@@ -938,6 +940,7 @@ export class RPGGame {
     if (entry.type === "npc") return entry.value.name[lang];
     if (entry.type === "chest") return lang === "he" ? "תיבת אוצר" : "Treasure cache";
     if(entry.value.kind==="resource")return lang==="he"?"איסוף משאבים":"Gather resources";
+    if(entry.value.kind==="friend")return (lang==="he"?"צירוף · ":"Recruit · ")+entry.value.name[lang==="he"?0:1];
     if(entry.value.kind==="home")return lang==="he"?"בית הגפן":"Vine cottage";
     if(entry.value.kind==="guild")return entry.value.name[lang==="he"?0:1];
     if(entry.value.kind==="enchant")return lang==="he"?"כישוף ציוד":"Enchant gear";
@@ -1039,6 +1042,7 @@ export class RPGGame {
 
   activate(item) {
     if(item.kind==="resource")return gather(this,item);
+    if(item.kind==="friend"){if(recruit(this,item)){this.trial=null;this.emit({type:"panel",panel:"work",tab:"party"});}return;}
     if(item.kind==="home"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"home"});return;}
     if(item.kind==="guild"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"guilds"});return;}
     if(item.kind==="enchant"){this.trial=null;this.emit({type:"panel",panel:"work",tab:"runes"});return;}
@@ -1827,7 +1831,7 @@ export class RPGGame {
         drawables.push({ ...item, position: [x, y, z + offset] });
       }
     }
-    this.renderer.render({ camera, zone: scene, terrainBands, drawables, sprites: [...markers, ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.alchemyPower("vision") ? .5 : this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
+    this.renderer.render({ camera, zone: scene, terrainBands, drawables, sprites: [...markers,...Object.values(this.followers||{}), ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.alchemyPower("vision") ? .5 : this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
   }
 
   minimap(ctx, width, height, objective = null) {

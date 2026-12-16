@@ -1,3 +1,4 @@
+import {milestone} from "./friends.js";
 import {metals} from "./forge.js";
 import {ingredients} from "./alchemy.js?v=20261216-workshop";
 import {pay} from "./attributes.js";
@@ -20,7 +21,7 @@ export function gather(g,node){
  g.addItem(key,count+(node.plants&&g.weather==="drizzle"?1:0));
  if(!node.plants&&g.weather==="storm")g.addItem("shard");
  if(gatherLevel(w)>=3&&(w.tool||0)>0&&n%3===2)g.addItem(metals[Math.min(31,5*(node.zone+1))].key);
- w.gathered=(w.gathered||0)+1;
+ milestone(g,"gather");w.gathered=(w.gathered||0)+1;
  const title=node.plants?ingredients.find(x=>"ingredient:"+x.id===key).name[g.lang()]:metals[node.metal].name[g.lang()==="he"?0:1];
  g.toast(title+" ×"+count,"reward");g.spawnBurst(node.x,node.z,node.color,12);g.audioCue("pickup");g.refreshInteraction();g.autosave();return true;
 }
