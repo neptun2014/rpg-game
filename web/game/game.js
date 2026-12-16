@@ -1,3 +1,4 @@
+import { migrate, equipment, strongest, protection } from "./attributes.js";
 import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261214-economy-alchemy";
 import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261214-economy-alchemy";
 import { GameAudio } from "./audio.js";
@@ -32,7 +33,7 @@ export function newSave(name, jobId, slot = 0, appearance = "dawn", campaignId =
   const job = jobs.find((entry) => entry.id === jobId) || jobs[0];
   const campaign = campaignById(campaignId);
   return {
-    version: 5, slot, name: String(name || "Wayfarer").trim().slice(0, 18), job: job.id, appearance,
+    version: 6, slot, name: String(name || "Wayfarer").trim().slice(0, 18), job: job.id, appearance,
     campaign: campaign.id, level: campaign.level, xp: 0, skillPoints: campaign.points,
     gold: campaign.gold, hp: job.stats.hp + (campaign.level - 1) * 10, mp: job.stats.mp + (campaign.level - 1) * 5,
     stamina: 100, zone: campaign.zone, x: 0, z: campaign.z, yaw: Math.PI, questIndex: 0,
@@ -90,7 +91,7 @@ export function restoreSkillLoadout(save) {
 
 export class RPGGame {
   constructor(renderer, save, emit = () => {}) {
-    this.renderer = renderer; this.save = save; this.emit = emit;
+    this.renderer = renderer; this.save = migrate(save); this.gear = equipment(save); this.emit = emit;
     this.campaign = campaignById(save.campaign);
     this.save.campaign = this.campaign.id;
     this.save.learnedSkills = Array.isArray(this.save.learnedSkills) ? this.save.learnedSkills : [];
@@ -419,7 +420,7 @@ export class RPGGame {
     const sprinting = !this.player.blocking && !input.dodge && !this.activeDodge && input.sprint && this.save.stamina > 1 && movement > 0;
     const staminaPerSecond = this.player.blocking ? -17 : sprinting ? -8 + this.perkBonus("ranger-run") : 21;
     this.save.stamina = clamp(this.save.stamina + staminaPerSecond * dt, 0, 100);
-    const manaRegen = 2.5 + this.perkBonus("mage-flow") + (this.player.manaFlowUntil > this.elapsed ? 6 : 0);
+    const manaRegen = this.manaFlow();
     this.save.mp = clamp(this.save.mp + manaRegen * dt, 0, this.maxMp());
     this.aim = input.aim && Number.isFinite(input.aim.x) && Number.isFinite(input.aim.z) ? { x: input.aim.x, z: input.aim.z } : null;
     const aimX = this.aim ? this.aim.x - this.player.x : 0, aimZ = this.aim ? this.aim.z - this.player.z : 0;
@@ -442,7 +443,7 @@ export class RPGGame {
       const wx = dx / movement, wz = dz / movement;
       const snared = this.player.snaredUntil > this.elapsed;
       const haste = this.player.hasteUntil > this.elapsed ? 1.35 : 1;
-      const speedBoost = this.alchemyPower("speed");
+      const speedBoost = this.alchemyPower("speed")+this.bonus("speed");
       const speed = (this.job.stats.speed + this.perkBonus("agility")) * Math.min(1, movement) * (sprinting ? 1.47 : 1) * (snared ? .5 : 1) * haste * (1 + speedBoost);
       this.player.speed = speed; if (!mouseAiming) this.player.yaw = Math.atan2(wx, wz);
       const step = speed * dt, beforeX = this.player.x, beforeZ = this.player.z;
@@ -550,7 +551,7 @@ export class RPGGame {
         if ((d > range || retreat) && enemy.frozen <= 0) {
           const side = this.world.colliders.find((c) => Math.hypot(enemy.x - c.x, enemy.z - c.z) < c.radius + 1.2);
           const steer = side ? (side.x - enemy.x) * dz - (side.z - enemy.z) * dx > 0 ? -1 : 1 : 0;
-          const speed = enemy.speed * (enemy.boss && enemy.phase > 1 ? 1.42 : 1.18) * (this.alchemyPower("slow") ? .68 : 1);
+          const speed = enemy.speed * (enemy.boss && enemy.phase > 1 ? 1.42 : 1.18) * (1-Math.min(.75,this.alchemyPower("slow")));
           const direction = retreat ? -.6 : 1;
           const tx = (direction * dx + steer * -dz * .7) / (d || 1) * speed * dt;
           const tz = (direction * dz + steer * dx * .7) / (d || 1) * speed * dt;
@@ -627,13 +628,9 @@ export class RPGGame {
 
   damagePlayer(amount, source = null) {
     if (this.defeated) return;
-    if (this.player.shieldUntil > this.elapsed) amount *= .42 - this.perkBonus("spellknight-barrier");
-    amount *= (this.job.id === "warrior" ? 0.78 : this.job.id === "spellknight" ? 0.88 : 1) * (1 - this.perkBonus("iron"));
-    amount *= 1 - this.perkBonus("warrior-guard");
-    amount *= 1 - this.alchemyPower("defense") - this.alchemyPower("magicResist");
-    if (["drake", "mordrak", "ash-engine"].includes(source?.id)) amount *= 1 - this.alchemyPower("fireResist");
-    if (["harpy", "gale"].includes(source?.id)) amount *= 1 - this.alchemyPower("iceResist");
-    if (["gale", "wisp", "oracle"].includes(source?.id)) amount *= 1 - this.alchemyPower("lightningResist");
+    const element = ["drake","mordrak","ash-engine"].includes(source?.id) ? "fire" : ["harpy","gale"].includes(source?.id) ? "ice" : ["wisp","oracle"].includes(source?.id) ? "lightning" : null;
+    amount *= protection(this,element);
+    if (source?.id==="gale") amount *= 1-Math.min(.8,this.alchemyPower("lightningResist"));
     this.lastConflictAt = this.elapsed;
     this.save.hp = Math.max(0, this.save.hp - Math.round(amount)); this.addShake(0.22); this.audioCue("hurt");
     this.emitFloat(`-${Math.round(amount)}`, "damage"); this.emitHud();
@@ -1101,10 +1098,10 @@ export class RPGGame {
   attack() {
     if (this.defeated) return;
     if (this.player.attackCooldown > 0) return;
-    this.player.attackCooldown = 0.58; this.player.attack = 0.28; this.save.stats.attacked = true;
+    this.player.attackCooldown = .58/(1+this.bonus("rate")); this.player.attack = 0.28; this.save.stats.attacked = true;
     if (this.save.questIndex === 1) this.save.stats.training.attacked = true;
     const target = this.pickTarget(4.7, 0.48);
-    if (target) { const damage = Math.round((24 + this.save.level * 1.35 + (this.save.equipment.weapon ? 12 : 0)) * this.job.stats.damage * (1 + this.perkBonus("mastery"))); this.hitEnemy(target, damage, "melee"); }
+    if (target) { const damage = this.baseHit(); this.hitEnemy(target, damage, "melee"); }
     else { this.audioCue("swing"); this.spawnSlash(); }
     this.checkQuest(); this.emitHud();
   }
@@ -1258,7 +1255,7 @@ export class RPGGame {
   }
 
   healPlayer(amount) {
-    const healed = Math.max(0, Math.min(this.maxHp() - this.save.hp, Math.round(amount)));
+    const healed = Math.max(0, Math.min(this.maxHp() - this.save.hp, Math.round(amount*(1+this.bonus("recovery")))));
     this.save.hp += healed;
     if (healed) this.emitFloat(`+${healed}`, "heal");
   }
@@ -1322,7 +1319,7 @@ export class RPGGame {
     if (enemy.id === "knight" && this.save.stats.knightBinding === "blade") damage *= .8;
     if (enemy.id === "ash-engine" && this.save.choice === "forge-pact") damage *= 1.25;
     if (kind === "melee") damage *= 1 + this.perkBonus("warrior-blade");
-    damage *= 1 + this.alchemyPower("strength") + this.alchemyPower("frenzy") + (skillId ? this.alchemyPower("spellPower") + this.alchemyPower("focus") : 0);
+    damage *= 1 + this.alchemyPower("strength") + this.alchemyPower("frenzy") + (skillId ? this.bonus("spell") + this.alchemyPower("spellPower") + this.alchemyPower("focus") : 0);
     if (this.player.counterUntil > this.elapsed) {
       damage *= 1 + this.perkBonus("warrior-counter");
       this.player.counterUntil = 0;
@@ -1330,7 +1327,7 @@ export class RPGGame {
     if (enemy.markedUntil > this.elapsed) damage *= 1.25;
     if (this.player.empowerUntil > this.elapsed) damage *= 1.25;
     if (enemy.hp / enemy.maxHp < .3) damage *= 1 + this.perkBonus("shadow-finish");
-    const critChance = .11 + (this.job.id === "shadow" ? .12 : 0) + this.perkBonus("shadow-edge");
+    const critChance = this.criticalChance();
     const critical = Math.random() < critChance;
     damage = Math.round(damage * (critical ? 1.6 : 1));
     const damageDealt = Math.min(enemy.hp, damage);
@@ -1441,8 +1438,8 @@ export class RPGGame {
   spawnRing(x, z, color, skillId = null) { this.effects.push({ kind: "ring", skillId, x, z, life: .48, maxLife: .48, color }); }
   spawnSlash(color = this.job.color, skillId = null) { this.effects.push({ kind: "slash", skillId, x: this.player.x + Math.sin(this.player.yaw) * 1.05, z: this.player.z + Math.cos(this.player.yaw) * 1.05, yaw: this.player.yaw, life: .24, maxLife: .24, color }); }
 
-  maxHp() { return this.job.stats.hp + (this.save.level - 1) * 10 + (this.save.equipment.armor ? 16 : 0) + this.perkBonus("vitality"); }
-  maxMp() { return this.job.stats.mp + (this.save.level - 1) * 5 + this.perkBonus("focus"); }
+  maxHp() { return this.job.stats.hp + (this.save.level - 1) * 10 + (this.legacy("armor") ? 16 : 0) + this.bonus("hp") + this.perkBonus("vitality"); }
+  maxMp() { return this.job.stats.mp + (this.save.level - 1) * 5 + this.bonus("mp") + this.perkBonus("focus"); }
 
   xpName() { return Math.max(0, this.save.xp); }
   savePerk(id) {
@@ -1515,7 +1512,17 @@ export class RPGGame {
 
   addItem(key, amount = 1, rarityId) { this.save.inventory[key] = (this.save.inventory[key] || 0) + amount; if (rarityId) this.save.inventory[`rarity:${key}`] = rarityId; }
 
-  alchemyPower(effect) { return Math.max(0, ...this.save.alchemy.activeEffects.filter(entry => entry.effect === effect).map(entry => entry.power)); }
+  alchemyPower(effect) { return strongest(this.save,effect); }
+  bonus(key) { return this.gear.total[key] || 0; }
+  refreshGear() {
+    this.gear = equipment(this.save);
+    this.save.hp=Math.min(this.save.hp,this.maxHp());
+    this.save.mp=Math.min(this.save.mp,this.maxMp());
+  }
+  legacy(slot) { return this.save.equipment[slot] && !this.save.workshop.equipped[slot]; }
+  baseHit() { return Math.round((24+this.save.level*1.35+(this.legacy("weapon")?12:0)+this.bonus("damage"))*this.job.stats.damage*(1+this.perkBonus("mastery"))); }
+  criticalChance() { return Math.min(.85,.11+(this.job.id==="shadow"?.12:0)+this.perkBonus("shadow-edge")+this.bonus("crit")); }
+  manaFlow() { return 2.5+this.perkBonus("mage-flow")+this.bonus("flow")+(this.player.manaFlowUntil>this.elapsed?6:0); }
   nearAlchemyStation() { return this.interactables.some(item => item.kind === "alchemy-lab" && distance(item, this.player) < 4.4); }
   alchemyLevelNeed(level = this.save.alchemy.level) { return 45 + level * 38; }
   gainAlchemyXp(amount) {
