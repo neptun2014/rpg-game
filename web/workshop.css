@@ -21,3 +21,20 @@
 .phone-ui #status-effects {top:29%;font-size:10px;max-width:38vw}
 .item-card {height:auto;overflow-wrap:anywhere}
 .item-card small {display:block;white-space:normal}
+
+.work aside {padding:9px 12px;background:#35554a66;border-inline-start:2px solid #caac71;margin:9px 0}
+.work nav {display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:3px}
+.work nav button {margin:0;padding:5px 2px}
+.work article button:hover:not(:disabled),.work nav button:hover:not(:disabled) {border-color:#e6c378;color:#ffedbe;background:#48392a}
+.work button:focus-visible,.work select:focus-visible {outline:2px solid #9cd6bd}
+.world-map [data-map-id] {cursor:pointer}
+.map-layout {grid-template-columns:minmax(0,1.5fr) minmax(200px,1fr);align-items:start}
+.map-layout .world-map {aspect-ratio:1;max-height:65vh;touch-action:manipulation}
+.map-layout .work details button {display:block;width:100%;text-align:start}
+@media(max-width:640px){
+ .work nav {display:flex;overflow-x:auto;flex-wrap:nowrap;position:sticky;top:-17px;background:#1c2926;padding:6px 0;z-index:2}
+ .work nav button {min-width:82px}
+ .map-layout {grid-template-columns:1fr;gap:6px}
+ .map-layout .world-map {max-height:46vh}
+ .work-grid {grid-template-columns:minmax(0,1fr)}
+}

@@ -69,7 +69,7 @@ export async function init() {
   let dodgePressed = false;
   let phoneControls = null, aimPointer = null, touchAimUntil = 0;
   const down = new Set();
-  const ui = new GameUI(sharedSettings, {
+  const ui = new GameUI({settings:sharedSettings}, {
     get game() { return game; },
     saves: () => saves,
     settings: (settings) => {
@@ -304,6 +304,7 @@ export async function init() {
   preview.player.z = 20; preview.player.x = 5; preview.player.y = 1; preview.player.yaw = -.2; preview.lastCamera = null;
   ui.showTitle(saves.some(Boolean)); loading.style.opacity = "0"; setTimeout(() => loading.remove(), 650);
 
+  let lastRender=0;
   function animate(time) {
     const dt = Math.min(.05, lastTime ? (time - lastTime) / 1000 : .016); lastTime = time;
     const visibleGame = game || preview;
@@ -331,7 +332,10 @@ export async function init() {
     } else {
       preview.time = (preview.time + dt / 300) % 1; preview.elapsed += dt; preview.player.yaw = -.2 + Math.sin(time * .00011) * .07; preview.player.x = 5 + Math.sin(time * .00017) * .55;
     }
-    if (visibleGame) visibleGame.render();
+    if (visibleGame && (!ui.currentPanel || time-lastRender>=100)) {
+      visibleGame.render();
+      lastRender=time;
+    }
     frame = requestAnimationFrame(animate);
   }
   frame = requestAnimationFrame(animate);

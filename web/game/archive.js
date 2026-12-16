@@ -9,6 +9,7 @@ import {vaults} from "./vaults.js";
 export function record(g){
  const s=g.save,w=s.workshop,log=w.seen||={};
  log["place:"+g.zoneIndex]=1;
+ for(const n of g.interactables)if(n.kind==="vault"&&g.canUseNode(n)&&g.near(n,g.player,10))log["vault:"+n.index]=1;
  for(const a of [...g.enemies,...g.npcs])if(!a.dummy&&g.near(a,g.player,15))log[a.id]=1;
  for(const it of w.items){
    log["gear:"+it.kind]=1;

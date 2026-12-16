@@ -93,12 +93,23 @@ function gearView(c){
 export function workshop(ui,g,tab="forge"){
  const c=context(g),{t,btn,s}=c;
  const tabs={archive:t("אנציקלופדיה","Codex"),party:t("מלווים","Party"),home:t("בית","Home"),sky:t("עולם","World"),guilds:t("גילדות","Guilds"),paths:t("התמחות","Paths"),spells:t("לחשים","Spells"),gather:t("איסוף","Gather"),runes:t("כישוף","Enchant"),sheet:t("תכונות","Stats"),lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
- return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="archive"?archiveView(c):tab==="vault"?vaultView(c):tab==="party"?partyView(c):tab==="home"?homeView(c):tab==="sky"?skyView(c):tab==="guilds"?guildView(c):tab==="paths"?pathView(c):tab==="spells"?spellView(c):tab==="gather"?gathering(c):tab==="runes"?runeView(c):tab==="sheet"?sheet(c,ui):tab==="lab"?labView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
+ const screens={archive:archiveView,vault:vaultView,party:partyView,home:homeView,sky:skyView,guilds:guildView,paths:pathView,spells:spellView,gather:gathering,runes:runeView,sheet,lab:labView,gear:gearView,forge:forgeView};
+ const body=g.trial?trialView(c):screens[tab](c,ui);
+ const help={
+  forge:t("בחרו ארבעה רכיבים ליד הנפח בכפר. לחצו על + כדי לקנות יחידה חסרה.","Choose four parts near the village smith. Use + to buy one missing unit."),
+  lab:t("בחרו מרכיבים בספר וחזרו לכאן ליד תחנה.","Choose ingredients in the book and return here near a still."),
+  party:t("התקרבו למלווה ליד הכפר ולחצו על פעולה כדי לצרף אותו.","Approach a companion in Haven and interact to recruit."),
+  guilds:t("גשו לדגל והצטרפו. אפשר להיות חברים בכמה גילדות.","Approach a banner and join. Multiple memberships are allowed."),
+  gear:t("לחצו על לבישה כדי להפעיל את הבונוסים של ציוד שיצרתם.","Equip crafted items to activate their bonuses.")
+ };
+ const seen=c.w.guides||={};
+ return ui.panelHeader(t("בית המלאכה","Workshop")+" · "+(tabs[tab]||t("כספת","Vault")),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${!g.trial&&help[tab]&&!seen[tab]?`<aside>${help[tab]} ${btn("guide",t("הבנתי","Got it"))}</aside>`:""}${body}</section>`;
 }
 export function workAction(ui,op,v){
  const g=ui.cb.game,c=context(g),{d,s,w,t}=c;
  let tab=ui.currentPanel?.tab||"forge",ok=true;
  if(op==="go"){g.trial=null;tab=v;if(v==="lab"){d.ids=[...ui.alchemySelection];d.control=.5;}}
+ else if(op==="guide")w.guides[tab]=true;
  else if(op==="trial")startTrial(g,v);
  else if(op==="cancel")g.trial=null;
  else if(op==="energy"&&g.trial)g.trial.energy=Math.min(100,Math.max(0,g.trial.energy+Number(v)));
@@ -129,7 +140,7 @@ export function workAction(ui,op,v){
    if(ok)g.addItem(m.key);
  }else if(op==="plan"||op==="edit"||op==="new"){
    const p=op==="plan"?w.plans[v]:op==="edit"?findItem(w,v):null;
-   g.draft=p?{kind:p.kind,name:p.name,parts:[...p.parts],q:p.quality,edit:p.id}:null;tab="forge";
+   g.draft=p?{...labDefaults,...spellDefaults,kind:p.kind,name:p.name,parts:[...p.parts],q:p.quality,edit:p.id}:null;tab="forge";
  }else if(op==="quick"||op==="make"){
    ok=forge(g,d,d.earned,op==="quick");if(ok){tab="gear";d.earned=null;}
  }else {ok=changeGear(g,op,v,d);if(ok&&op==="replace"){tab="gear";g.draft=null;}}

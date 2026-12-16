@@ -1484,7 +1484,7 @@ export class RPGGame {
 
   emitFloat(text, type, actor = null) { this.emit({ type: "float", text, style: type, x: actor?.x ?? this.player.x, z: actor?.z ?? this.player.z, source: actor ? "enemy" : "player" }); }
 
-  spawnBurst(x, z, color, count = 8) { for (let i = 0; i < count; i++) { const angle = Math.random() * Math.PI * 2, speed = .7 + Math.random() * 2; this.effects.push({ kind: "spark", x, z, vx: Math.cos(angle) * speed, vz: Math.sin(angle) * speed, life: .35 + Math.random() * .35, maxLife: .7, color }); } }
+  spawnBurst(x, z, color, count = 8) { if(this.save.settings.quality==="low")count=Math.ceil(count*.45); for (let i = 0; i < count; i++) { const angle = Math.random() * Math.PI * 2, speed = .7 + Math.random() * 2; this.effects.push({ kind: "spark", x, z, vx: Math.cos(angle) * speed, vz: Math.sin(angle) * speed, life: .35 + Math.random() * .35, maxLife: .7, color }); } }
   spawnRing(x, z, color, skillId = null) { this.effects.push({ kind: "ring", skillId, x, z, life: .48, maxLife: .48, color }); }
   spawnSlash(color = this.job.color, skillId = null) { this.effects.push({ kind: "slash", skillId, x: this.player.x + Math.sin(this.player.yaw) * 1.05, z: this.player.z + Math.cos(this.player.yaw) * 1.05, yaw: this.player.yaw, life: .24, maxLife: .24, color }); }
 
@@ -1839,7 +1839,7 @@ export class RPGGame {
         drawables.push({ ...item, position: [x, y, z + offset] });
       }
     }
-    this.renderer.render({ camera, zone: scene, terrainBands, drawables, sprites: [...markers,...Object.values(this.followers||{}), ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.alchemyPower("vision") ? .5 : this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
+    this.renderer.render({ camera, zone: scene, terrainBands, drawables, sprites: [...markers,...(this.save.workshop.pins||[]).filter(p=>p.zone===this.zoneIndex).map(p=>({...p,kind:"pin",role:"marker",color:"#ff9471"})),...Object.values(this.followers||{}), ...people, ...foes, ...sentries, ...drops, ...chest, player], effects: this.effects, objective, aim: this.aim, zoom: this.zoom, timeOfDay: this.alchemyPower("vision") ? .5 : this.time, elapsed: this.elapsed, weather: this.weather, exposure: this.inFortressMission() ? this.infiltration.exposure : 0 });
   }
 
   minimap(ctx, width, height, objective = null) {

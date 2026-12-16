@@ -170,3 +170,21 @@ def test_custom_spell(server_url, page):
     _wait_ready(page)
     page.locator("#continue-game").click(timeout=4000)
     expect(page.locator('[data-skill="0"]')).to_have_attribute("title", "North star")
+
+def test_all_workshop_tabs_and_map(server_url, page):
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    _new_mage(server_url, page)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.keyboard.press("i")
+    page.locator('[data-value="forge"]').first.click(timeout=5000)
+    for tab in ["gear","sheet","lab","spells","party","home","paths","guilds","gather","sky","runes","archive","forge"]:
+        page.locator(f'nav [data-value="{tab}"]').click(timeout=5000)
+        assert page.evaluate("__GAME.ui.currentPanel.tab") == tab
+        assert page.evaluate("document.querySelector('#overlay-content').scrollWidth <= document.querySelector('#overlay-content').clientWidth + 2"), tab
+    page.keyboard.press("Escape")
+    page.keyboard.press("m")
+    page.locator("[data-map-filter]").select_option("guild", timeout=5000)
+    page.locator("button[data-map-id]").first.click(timeout=5000)
+    assert page.evaluate("__GAME.current.save.workshop.pins.length") == 1
+    assert not errors, errors

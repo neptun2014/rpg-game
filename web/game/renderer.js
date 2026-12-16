@@ -524,6 +524,9 @@ export function createRenderer(canvas, quality = "high") {
         ellipse(0,.08,.25,.17,"#fff7d6");
       }
       for(const k of [-1,1])ellipse(.16*k,sprite.ally?-.56:-.13,.046,.075,"#16252c");
+    } else if(kind==="pin"){
+      ellipse(0,0,.85*pulse,.45,"#732e2255",color,.12);
+      ellipse(0,-.65,.18,.18,color);
     } else if(kind==="vault"){
       ellipse(0,-.4,1,1.3,"#3d334c","#d6ab86",.15);
       ellipse(0,-.33,.65,.97,"#151526",color,.08);
@@ -798,7 +801,7 @@ export function createRenderer(canvas, quality = "high") {
       const snow=weather==="snow";
       ctx.strokeStyle=snow?"#eefaffbb":weather==="wind"?"#c6ffdc66":"#c3a4ffb0";
       ctx.lineWidth=snow?.12:.045;ctx.beginPath();
-      for(let i=0;i<44;i++){
+      for(let i=0;i<(quality==="low"?16:44);i++){
         const x=focusX+((hash(i+12)+clock*(snow?.03:.24))%1-.5)*width/scale;
         const z=focusZ+((hash(i+21)+clock*(snow?.11:.04))%1-.5)*height/scale;
         ctx.moveTo(x,z);ctx.lineTo(x+(snow?.05:.55),z+.08);
@@ -806,7 +809,7 @@ export function createRenderer(canvas, quality = "high") {
       ctx.stroke();
     }else if (weather === "drizzle") {
       ctx.strokeStyle = "rgba(214,231,236,.42)"; ctx.lineWidth = .035;
-      for (let i = 0; i < 74; i++) { const x = focusX + (hash(i + Math.floor(clock * 22)) - .5) * width / scale, z = focusZ + (hash(i + 82 + Math.floor(clock * 22)) - .5) * height / scale; ctx.beginPath(); ctx.moveTo(x, z); ctx.lineTo(x - .15, z + .52); ctx.stroke(); }
+      for (let i = 0; i < (quality==="low"?28:74); i++) { const x = focusX + (hash(i + Math.floor(clock * 22)) - .5) * width / scale, z = focusZ + (hash(i + 82 + Math.floor(clock * 22)) - .5) * height / scale; ctx.beginPath(); ctx.moveTo(x, z); ctx.lineTo(x - .15, z + .52); ctx.stroke(); }
     } else if (weather === "mist") {
       ctx.fillStyle = "rgba(214,224,216,.1)"; ctx.fillRect(focusX - width / scale, focusZ - height / scale, width * 2 / scale, height * 2 / scale);
     }
