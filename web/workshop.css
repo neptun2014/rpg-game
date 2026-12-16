@@ -1,0 +1,18 @@
+.work {color:#e8dfc6;font:14px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+.work nav {display:flex;flex-wrap:wrap;gap:5px;margin-block:10px}
+.work-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(265px,100%),1fr));gap:12px}
+.work article {min-width:0;padding:14px;border:1px solid #c8ae7544;background:linear-gradient(140deg,#324c4444,#0d1518aa);margin-block:8px;animation:temper .24s ease-out}
+.work h3 {font-size:17px;color:#f4d38c;margin:0 0 6px}
+.work label,.work small {display:block;margin:6px 0;color:#bcd8cd}
+.work input,.work select {display:block;color:#fff0cf;background:#122321;border:1px solid #b99c6666;width:100%;padding:9px;font:inherit;border-radius:4px}
+.work summary {cursor:pointer;color:#efcb84;padding-block:5px}
+.work details {border-top:1px solid #acbda727;font-size:13px}
+.work button,.overlay-panel [data-action=work] {min-height:36px;margin:3px;font-size:13px;white-space:normal;max-width:100%}
+.work button:disabled {opacity:.55;cursor:default}
+.work nav button:disabled {opacity:1;background:#57402a;color:#ffe4a7}
+.work .gain {color:#96efbb}.work .loss {color:#ff9a8c}
+.beat {height:22px;margin:20px auto;position:relative;background:linear-gradient(90deg,#492921,#99713d 33%,#26705d 40% 60%,#99713d 67%,#492921);border:1px solid #ffdb99}
+.beat i {position:absolute;top:-6px;bottom:-6px;width:5px;background:white;box-shadow:0 0 12px gold;animation:needle 1.1s linear infinite alternate}
+@keyframes needle {from{left:0}to{left:100%}}
+@keyframes temper {from{border-color:#ffcf80}}
+@media(max-width:600px){.work button,.work select {min-height:42px}.work article {padding:11px}.work input{font-size:16px}}

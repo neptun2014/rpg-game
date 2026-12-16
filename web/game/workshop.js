@@ -1,0 +1,129 @@
+import {pay,names,fmt} from "./attributes.js";
+import {metals,kinds,qualities,branches,smith,findItem,signature,totals,preview,train,forge,changeGear,refineCost,repairCost,score,forgeLevel} from "./forge.js";
+const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const tiers=["רגיל|Common","לא נפוץ|Uncommon","נדיר|Rare","אפי|Epic","אגדי|Legendary","מיתי|Mythic"].map(s=>s.split("|"));
+export function context(g){
+ const l=g.lang()==="he"?0:1,t=(he,en)=>l?en:he,s=g.save,w=s.workshop;
+ const d=g.draft??={kind:0,parts:[0,1,3,2],q:2,name:""};
+ const btn=(a,label,v="",ok=true)=>`<button class="compact-button" data-action="work" data-op="${a}" data-value="${esc(v)}" ${ok?"":"disabled"}>${esc(label)}</button>`;
+ const select=(key,title,rows,current)=>`<label>${esc(title)}<select data-field="${key}">${rows.map(([v,label])=>`<option value="${esc(v)}" ${String(current)===String(v)?"selected":""}>${esc(label)}</option>`).join("")}</select></label>`;
+ const input=(key,title,value)=>`<label>${title}<input maxlength="30" data-text="${key}" value="${esc(value)}"></label>`;
+ const stats=obj=>Object.entries(obj).map(([k,v])=>`${names[k]?.[l]||k} ${fmt(k,v)}`).join(" · ");
+ const delta=(a,b)=>[...new Set([...Object.keys(a),...Object.keys(b)])].map(k=>{
+   const n=(a[k]||0)-(b[k]||0);
+   return Math.abs(n)<.00001?"":`<span class="${n>0?"gain":"loss"}">${names[k][l]} <bdi>${n>0?"▲ +":"▼ "}${fmt(k,n)}</bdi></span> `;
+ }).join("");
+ return {g,s,w,d,l,t,btn,select,input,stats,delta,esc};
+}
+export function startTrial(g,mode) {
+ g.trial={mode,start:performance.now(),energy:50,hits:[]};
+}
+export function trialView({g,t,btn}){
+ const a=g.trial;
+ return `<article><h3>${t("איזון קסום","Arcane balance")} · ${a.hits.length}/3</h3>
+ <p>${t("כוונו למרכז שלוש פעמים בקצב אחיד. כל פעימה מזיזה את האנרגיה. החזירו אותה ל־50 לפני הסיום.","Hit the center three times consistently. Each pulse shifts energy. Restore it to 50 before finishing.")}</p>
+ <div class="beat"><i></i></div><p dir="ltr">${a.hits.map(n=>Math.round(n*100)+"%").join(" · ")}</p>
+ ${btn("tap",t("פעימה","Pulse"),"",a.hits.length<3)}
+ ${btn("energy","−10",-10)} <bdi>⚡ ${a.energy} / 50</bdi> ${btn("energy","+10",10)}
+ ${btn("finish",t("הצגת התוצאה","See result"),"",a.hits.length===3)} ${btn("cancel",t("ביטול","Cancel"))}</article>`;
+}
+function forgeView(c){
+ const {s,g,d,w,l,t,btn,select,input,stats,delta}=c;
+ const old=findItem(w,d.edit),p=preview(g,d,old?.quality??d.q,old);
+ const equipped=findItem(w,w.equipped[p.slot]);
+ const base=equipped?(equipped.life?totals(equipped):{}):g.legacy(p.slot)?p.slot==="weapon"?{damage:12}:{hp:16}:{};
+ const plan=w.plans.find(v=>signature(v)===signature(d));
+ const bill=d.parts.filter((v,i)=>v!==old?.parts[i]);
+ const needs=[...new Set(bill)].map(v=>[metals[v],bill.filter(k=>k===v).length]);
+ const ready=smith(g)&&bill.length&&s.gold>=p.cost&&needs.every(([m,n])=>s.inventory[m.key]>=n);
+ const parts=[p.slot==="weapon"?t("גוף הנשק","Body"):t("ליבה","Core"),t("מסגרת או ידית","Frame or grip"),t("גביש","Crystal"),t("רונה","Rune")];
+ return `<p>${smith(g)?t("בחרו רכיבים, השיגו את החסר ולחצו על פעימה במרכז הפס.","Pick parts, buy missing supplies and strike the middle of the bar."):t("לתצוגה בלבד. גשו לנפח בכפר כדי ליצור.","Preview only. Visit the Haven smith to craft.")}</p>
+ <div class="work-grid"><article>
+ ${old?`<h3>${esc(old.name)}</h3>${btn("new",t("חזרה ליצירה","New design"))}`:select("kind",t("סוג","Type"),kinds.map((k,i)=>[i,k[l]]),d.kind)+input("name",t("שם אישי","Custom name"),d.name)}
+ ${d.parts.map((id,i)=>{
+   const m=metals[id];
+   return select("part"+i,parts[i],metals.map(x=>[x.id,`${x.name[l]} ×${s.inventory[x.key]||0} · ${x.price}◈`]),id)+
+   `<small>${stats(p.sources[i].stats)} · ◆ ${m.capacity*(i===2?2:1)}</small>
+   <details><summary>${tiers[m.rarity][l]} · ${t("תכונות חומר","Material stats")}</summary>${t("קשיחות","Hardness")} ${m.hard} · ${t("משקל","Weight")} ${m.weight} · ${t("גמישות","Flexibility")} ${m.flex} · ${t("מוליכות","Conductivity")} ${m.magic} · ${t("עמידות","Durability")} ${m.life} · ${stats({damage:m.damage,defense:m.defense,rate:m.rate})} · ◆ ${m.capacity}</details>`;
+ }).join("")}</article><article>
+ <h3>${esc(p.name)} · ${tiers[p.rarity][l]}</h3>
+ ${old?qualities[p.quality][l]:select("q",t("הדמיית איכות","Preview quality"),qualities.map((a,i)=>[i,a[l]]),d.q)}
+ <p>${stats(totals(p))}</p>
+ <p>${t("עמידות","Durability")} ${p.max} · ${t("קיבולת","Capacity")} ◆ ${p.capacity}</p>
+ <div>${t("מול הציוד הנוכחי","Compared with worn gear")}<br>${delta(totals(p),base)||"="}</div>
+ <p>${t("עבודה","Fee")} ${p.cost} ◈ · ${t("שווי","Value")} ${p.value} ◈ · ${t("מכירה","Sale")} ${p.sale} ◈</p>
+ ${needs.map(([m,n])=>`<div>${m.name[l]} ${s.inventory[m.key]||0}/${n} ${m.zone<=g.maxZone?btn("stock","＋ "+m.price+" ◈",m.id,smith(g)&&s.gold>=m.price):t("אזור","Region")+" "+(m.zone+1)}</div>`).join("")}
+ ${old?btn("replace",t("החלפה ללא החזר","Replace without salvage"),old.id,ready):btn("trial",t("נפחות בתזמון","Timed forge"),"forge",ready)+
+ (d.earned!=null?btn("make",t("יצירה","Craft")+" · "+qualities[d.earned][l],"",ready):"")+
+ (plan?btn("quick",t("מהירה","Quick")+" · "+qualities[Math.min(plan.quality,2)][l],"",ready):"")}
+ <p>${t("כל יצירה נשמרת כתבנית. איכות מהירה מוגבלת לטובה.","Each craft saves a plan. Quick craft caps at Fine.")}</p>
+ ${w.plans.map((x,i)=>btn("plan",x.name,i)).join("")}</article></div>
+ <article><h3>${t("נפחות","Smithing")} · ${forgeLevel(w)} · ${w.xp} XP</h3>
+ ${branches.map((b,i)=>btn("train",b[l]+" "+(w.training[i]||0)+"/3 · "+(i===4?"−10%":"+5%"),i,(w.training[i]||0)<3&&forgeLevel(w)>branches.reduce((n,_,j)=>n+(w.training[j]||0),0))).join("")}
+ <p>${t("נקודה בכל רמה. שלושת הענפים הראשונים מחזקים את הסוג המתאים, חומרים נדירים מוסיפים בונוס מדרגת נדיר ושדרוגים מוזילים חיזוק.","One point per level. First three improve matching gear, rare training adds power from Rare onward and refining cuts upgrade cost.")}</p></article>`;
+}
+function gearView(c){
+ const {g,w,t,l,btn,stats,delta}=c;
+ return `<p>${t("לבישה מחליפה ציוד באותו מקום. לנשק ולשריון יש בלאי בפגיעה. לתיקון ושיפור גשו לנפח.","Equipping replaces the same slot. Weapons and armor wear on hits. Visit the smith for repairs and upgrades.")}</p><div class="work-grid">`+
+ w.items.map(i=>{
+  const worn=w.equipped[i.slot]===i.id,up=preview(g,i,i.quality,{...i,rank:i.rank+1}),at=smith(g);
+  const current=findItem(w,w.equipped[i.slot]);
+  return `<article><h3>${worn?"✓ ":""}${esc(i.name)} +${i.rank}</h3>${kinds[i.kind][l]} · ${tiers[i.rarity][l]} · ${qualities[i.quality][l]} · ${i.life}/${i.max} · ◆ ${i.sources.reduce((n,x)=>n+(x.load||0),0)}/${i.capacity}
+  <p>${stats(totals(i))}</p>${worn?"":delta(totals(i),current?totals(current):g.legacy(i.slot)?i.slot==="weapon"?{damage:12}:{hp:16}:{})}
+  <details><summary>${t("מקורות","Sources")}</summary>${i.sources.map(x=>`<p>${metals[x.metal]?.name[l]||x.rune} · ${stats(x.stats)}</p>`).join("")}</details>
+  ${btn("wear",worn?t("הסרה","Unequip"):t("לבישה","Equip"),i.id,worn||i.life>0)}
+  ${btn("edit",t("רכיבים","Parts"),i.id)}
+  ${i.life<i.max?btn("repair",t("תיקון","Repair")+" "+repairCost(i)+" ◈",i.id,at):""}
+  ${i.rank<5?`<details><summary>${t("שיפור","Upgrade")} +${i.rank+1}</summary>${delta(totals(up),totals(i))} · ◆ +1 · ♥ ${up.max} ${btn("refine",refineCost(w,i)+" ◈",i.id,at)}</details>`:""}
+  ${worn?"":`<details><summary>${t("מכירה ופירוק","Sale & salvage")}</summary>${btn("sell",i.sale+" ◈",i.id,at)}${btn("salvage",i.parts.slice(0,2).map(v=>metals[v].name[l]).join(" + "),i.id,at)}</details>`}</article>`;
+ }).join("")+"</div>";
+}
+export function workshop(ui,g,tab="forge"){
+ const c=context(g),{t,btn,s}=c;
+ const tabs={forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
+ return ui.panelHeader(t("בית המלאכה","Workshop"),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${g.trial?trialView(c):tab==="gear"?gearView(c):forgeView(c)}</section>`;
+}
+export function workAction(ui,op,v){
+ const g=ui.cb.game,c=context(g),{d,s,w,t}=c;
+ let tab=ui.currentPanel?.tab||"forge",ok=true;
+ if(op==="go"){g.trial=null;tab=v;}
+ else if(op==="trial")startTrial(g,v);
+ else if(op==="cancel")g.trial=null;
+ else if(op==="energy"&&g.trial)g.trial.energy=Math.min(100,Math.max(0,g.trial.energy+Number(v)));
+ else if(op==="tap"&&g.trial&&g.trial.hits.length<3){
+   const pos=1-Math.abs(((performance.now()-g.trial.start)%2200)/1100-1);
+   g.trial.hits.push(pos);g.trial.energy+=pos<.5?-10:10;g.sound(250+pos*380);
+ }else if(op==="finish"&&g.trial?.hits.length===3){
+   const a=g.trial;d.q=d.earned=Math.min(4,Math.floor(score(a.hits,a.energy)*5));g.trial=null;
+ }else if(op==="train")ok=train(w,+v);
+ else if(op==="stock"){
+   const m=metals[v];ok=smith(g)&&m?.zone<=g.maxZone&&pay(s,m.price);
+   if(ok)g.addItem(m.key);
+ }else if(op==="plan"||op==="edit"||op==="new"){
+   const p=op==="plan"?w.plans[v]:op==="edit"?findItem(w,v):null;
+   g.draft=p?{kind:p.kind,name:p.name,parts:[...p.parts],q:p.quality,edit:p.id}:null;tab="forge";
+ }else if(op==="quick"||op==="make"){
+   ok=forge(g,d,d.earned,op==="quick");if(ok){tab="gear";d.earned=null;}
+ }else {ok=changeGear(g,op,v,d);if(ok&&op==="replace"){tab="gear";g.draft=null;}}
+ if(!ok)ui.toast(t("אין מספיק משאבים או שהפעולה אינה זמינה","Missing resources or action unavailable"),"warning");
+ else if(!["go","tap","energy","cancel","trial"].includes(op)){g.autosave();g.emitHud();g.audioCue("reward");}
+ const panel=document.querySelector("#overlay-content"),top=panel.scrollTop;
+ const preserve=ui.currentPanel?.tab===tab&&!["trial","finish","cancel","edit","plan"].includes(op);
+ ui.openPanel("work",{tab});panel.scrollTop=preserve?top:0;
+ const cursor=panel.querySelector(".beat i");
+ if(cursor&&g.trial)cursor.style.animationDelay=-(performance.now()-g.trial.start)+"ms";
+}
+export function bindWork(ui){
+ ui.root.addEventListener("input",e=>{
+  const key=e.target.dataset.text;
+  if(key)context(ui.cb.game).d[key]=e.target.value.slice(0,30);
+ });
+ ui.root.addEventListener("change",e=>{
+  const key=e.target.dataset.field;if(!key)return;
+  const d=context(ui.cb.game).d;
+  if(key.startsWith("part"))d.parts[+key.at(-1)]=+e.target.value;else d[key]=+e.target.value;
+  if(key!=="q")d.earned=null;
+  const panel=document.querySelector("#overlay-content"),top=panel.scrollTop;
+  ui.openPanel("work",{tab:ui.currentPanel.tab});panel.scrollTop=top;
+ });
+}

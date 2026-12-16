@@ -123,3 +123,20 @@ def test_no_console_errors(server_url, page):
     page.locator("#begin-game").click()
     expect(page.locator("#hud")).to_be_visible()
     assert errors == []
+
+def test_workshop(server_url, page):
+    _new_mage(server_url, page)
+    page.evaluate("Object.assign(__GAME.current.player,{x:10,z:4})")
+    page.keyboard.press("i")
+    page.locator('[data-value="forge"]').first.click()
+    page.locator('[data-text="name"]').fill("Silver echo")
+    for i in range(4):
+        page.locator('[data-op="stock"]').nth(i).click()
+    page.locator('[data-op="trial"]').click()
+    for _ in range(3):
+        page.locator('[data-op="tap"]').click()
+    page.locator('[data-op="finish"]').click()
+    page.locator('[data-op="make"]').click()
+    page.locator('[data-op="wear"]').click()
+    expect(page.locator(".work h3").first).to_contain_text("Silver echo")
+    assert page.evaluate("__GAME.current.save.workshop.equipped.weapon") == 1

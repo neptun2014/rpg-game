@@ -1,3 +1,4 @@
+import { wear } from "./forge.js";
 import { migrate, equipment, strongest, protection } from "./attributes.js";
 import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261214-economy-alchemy";
 import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261214-economy-alchemy";
@@ -632,7 +633,7 @@ export class RPGGame {
     amount *= protection(this,element);
     if (source?.id==="gale") amount *= 1-Math.min(.8,this.alchemyPower("lightningResist"));
     this.lastConflictAt = this.elapsed;
-    this.save.hp = Math.max(0, this.save.hp - Math.round(amount)); this.addShake(0.22); this.audioCue("hurt");
+    this.save.hp = Math.max(0, this.save.hp - Math.round(amount)); wear(this,"armor"); this.addShake(0.22); this.audioCue("hurt");
     this.emitFloat(`-${Math.round(amount)}`, "damage"); this.emitHud();
     if (this.save.hp <= 0) this.knockout();
   }
@@ -1101,7 +1102,7 @@ export class RPGGame {
     this.player.attackCooldown = .58/(1+this.bonus("rate")); this.player.attack = 0.28; this.save.stats.attacked = true;
     if (this.save.questIndex === 1) this.save.stats.training.attacked = true;
     const target = this.pickTarget(4.7, 0.48);
-    if (target) { const damage = this.baseHit(); this.hitEnemy(target, damage, "melee"); }
+    if (target) { const damage = this.baseHit(); this.hitEnemy(target, damage, "melee"); wear(this,"weapon"); }
     else { this.audioCue("swing"); this.spawnSlash(); }
     this.checkQuest(); this.emitHud();
   }

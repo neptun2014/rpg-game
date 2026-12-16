@@ -1,3 +1,4 @@
+import { workshop, workAction, bindWork } from "./workshop.js";
 import { campaignById, campaigns, classUpgrades, enemies, jobs, itemNames, maxPerkRank, rarity, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillCosts, zones } from "./content.js?v=20261214-economy-alchemy";
 import { regionHalf, regionLength } from "./world.js?v=20261214-economy-alchemy";
 import { audioDefaults } from "./audio.js";
@@ -47,7 +48,7 @@ export class GameUI {
     this.save = save; this.cb = callbacks; this.lang = save?.settings?.lang || "he"; this.currentPanel = null; this.panelStack = [];
     this.alchemySelection = [];
     this.root = $("#game-root"); this.title = $("#title-screen"); this.hud = $("#hud"); this.overlay = $("#overlay"); this.dialog = $("#dialog");
-    this.bindStatic(); this.applyLanguage(); this.buildJobs(); this.showTitle();
+    bindWork(this); this.bindStatic(); this.applyLanguage(); this.buildJobs(); this.showTitle();
   }
 
   tr(key, vars = {}) { return replace(langTable[this.lang][key] || langTable.he[key] || key, vars); }
@@ -95,7 +96,8 @@ export class GameUI {
     this.root.addEventListener("click", (event) => {
       const action = event.target.closest("[data-action]"); if (!action || action.disabled) return;
       const type = action.dataset.action, value = action.dataset.value;
-      if (type === "close") this.closePanel();
+      if (type === "work") workAction(this,action.dataset.op,value);
+      else if (type === "close") this.closePanel();
       else if (type === "tab") this.openPanel(this.currentPanel?.panel || "quests", { ...this.currentPanel, tab: value });
       else if (type === "accept-side") { this.cb.game?.acceptSide(value); this.openPanel("quests", { tab: "side" }); }
       else if (type === "potion") { this.cb.game?.usePotion(); this.openPanel("inventory"); }
@@ -371,7 +373,8 @@ export class GameUI {
     this.closeDialog(); this.currentPanel = { panel, ...options }; this.overlay.classList.remove("hidden"); this.overlay.setAttribute("aria-hidden", "false");
     const content = $("#overlay-content"), game = this.cb.game;
     if (!game && panel !== "pause") return;
-    if (panel === "quests") content.innerHTML = this.renderQuests(options.tab || "main", game);
+    if (panel === "work") content.innerHTML = workshop(this,game,options.tab);
+    else if (panel === "quests") content.innerHTML = this.renderQuests(options.tab || "main", game);
     else if (panel === "map") content.innerHTML = this.renderMap(game);
     else if (panel === "inventory") content.innerHTML = this.renderInventory(game);
     else if (panel === "skills") content.innerHTML = this.renderSkillBook(game, options.tab || "powers");
@@ -505,7 +508,7 @@ export class GameUI {
     items.push(...ingredients.filter(item => inventory[`ingredient:${item.id}`] > 0).map(item => ({ key: `ingredient:${item.id}`, name: this.localized(item.name), count: inventory[`ingredient:${item.id}`], rarity: rarity[item.rarity - 1] || rarity[0] })));
     items.push(...potions.filter(item => inventory[`potion:${item.id}`] > 0).map(item => ({ key: `potion:${item.id}`, name: this.localized(item.name), count: inventory[`potion:${item.id}`], rarity: rarity[1] })));
     const itemTiles = items.map((item) => `<div class="item-card" style="--rarity:${item.rarity.color}"><span class="item-icon">${item.key.startsWith("ingredient:") || item.key.startsWith("potion:") ? "⚗" : ({ herb: "❋", mote: "✧", shard: "◈", potion: "⚗", sword: "⚔", cloak: "◉", relic: "⌘", ore: "⬡" })[item.key]}</span><strong>${safe(item.name)} ×${item.count}</strong><small>${this.lang === "he" ? item.rarity.he : item.rarity.en}</small></div>`).join("");
-    return `${this.panelHeader(this.tr("inventory"), `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("crystalCount", { count: game.save.crystals.length })}`)}<div class="inventory-layout"><div><div class="item-grid">${itemTiles || `<div class="empty-note" style="grid-column:1/-1">${this.tr("noItems")}</div>`}</div><div class="inventory-actions"><button class="compact-button" data-action="potion">⚗ ${this.tr("usePotion")} · ${inventory.potion || 0}</button><button class="compact-button" data-action="open-alchemy">⚗ ${this.lang === "he" ? "ספר האלכימיה" : "Alchemy book"}</button><button class="compact-button" data-action="achievements">✦ ${this.tr("achievementList")}</button></div></div><aside class="equipment-panel"><h3>${this.tr("equipment")}</h3><div class="equipment-line"><span>${this.tr("weapon")}</span><span>${safe(game.save.equipment.weapon || "—")}</span></div><div class="equipment-line"><span>${this.tr("armor")}</span><span>${safe(game.save.equipment.armor || "—")}</span></div><div class="equipment-line"><span>${this.tr("level")}</span><span>${game.save.level} / 50</span></div><div class="equipment-line"><span>${this.tr("xp")}</span><span>${game.save.xp} / ${game.levelNeed()}</span></div><div class="equipment-line"><span>${this.tr("crystals")}</span><span>${game.save.crystals.length} / 5</span></div><div class="inventory-actions"><button class="compact-button" data-action="pause-action" data-value="save">${this.tr("saveNow")}</button><button class="compact-button" data-action="pause-action" data-value="export">${this.tr("exportSave")}</button></div></aside></div>`;
+    return `${this.panelHeader(this.tr("inventory"), `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("crystalCount", { count: game.save.crystals.length })}`)}<button class="compact-button" data-action="work" data-op="go" data-value="forge">⚒ ${this.lang==="he"?"בית המלאכה וציוד":"Workshop & gear"}</button><div class="inventory-layout"><div><div class="item-grid">${itemTiles || `<div class="empty-note" style="grid-column:1/-1">${this.tr("noItems")}</div>`}</div><div class="inventory-actions"><button class="compact-button" data-action="potion">⚗ ${this.tr("usePotion")} · ${inventory.potion || 0}</button><button class="compact-button" data-action="open-alchemy">⚗ ${this.lang === "he" ? "ספר האלכימיה" : "Alchemy book"}</button><button class="compact-button" data-action="achievements">✦ ${this.tr("achievementList")}</button></div></div><aside class="equipment-panel"><h3>${this.tr("equipment")}</h3><div class="equipment-line"><span>${this.tr("weapon")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.weapon)?.name || game.save.equipment.weapon || "—")}</span></div><div class="equipment-line"><span>${this.tr("armor")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.armor)?.name || game.save.equipment.armor || "—")}</span></div><div class="equipment-line"><span>${this.tr("level")}</span><span>${game.save.level} / 50</span></div><div class="equipment-line"><span>${this.tr("xp")}</span><span>${game.save.xp} / ${game.levelNeed()}</span></div><div class="equipment-line"><span>${this.tr("crystals")}</span><span>${game.save.crystals.length} / 5</span></div><div class="inventory-actions"><button class="compact-button" data-action="pause-action" data-value="save">${this.tr("saveNow")}</button><button class="compact-button" data-action="pause-action" data-value="export">${this.tr("exportSave")}</button></div></aside></div>`;
   }
 
   renderAchievements(game) {
@@ -637,7 +640,7 @@ export class GameUI {
       rows = oldGoods + alchemyGoods;
     }
     const trust = discountText ? (he ? ` · הנחת מוניטין ${discountText}%` : ` · ${discountText}% reputation discount`) : "";
-    return `${this.panelHeader(sellerName, `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("shopBlurb")}${trust}`)}${tabs}<div class="shop-list">${rows}</div>`;
+    return `${this.panelHeader(sellerName, `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("shopBlurb")}${trust}`)}${tabs}${npcId==="blacksmith"?`<button class="compact-button" data-action="work" data-op="go" data-value="forge">⚒ ${he?"נפחות מתקדמת":"Advanced forge"}</button>`:""}<div class="shop-list">${rows}</div>`;
   }
 
   renderPause() {

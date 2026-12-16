@@ -1,8 +1,8 @@
-import { createRenderer } from "./game/renderer.js?v=20261214-trade-alchemy-map";
-import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js?v=20261214-trade-alchemy-map";
-import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js?v=20261214-trade-alchemy-map";
-import { createWorld } from "./game/world.js?v=20261214-trade-alchemy-map";
-import { GameUI } from "./game/ui.js?v=20261214-trade-alchemy-map";
+import { createRenderer } from "./game/renderer.js?v=20261216-workshop";
+import { newSave, restoreSkillLoadout, RPGGame, switchCampaignSave } from "./game/game.js?v=20261216-workshop";
+import { campaignById, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillSlotLimit } from "./game/content.js?v=20261216-workshop";
+import { createWorld } from "./game/world.js?v=20261216-workshop";
+import { GameUI } from "./game/ui.js?v=20261216-workshop";
 import { bindPhoneControls, usesTouchLayout } from "./game/phone-controls.js";
 
 const SAVE_KEY = "realms-forgotten-saves-v1";
@@ -210,6 +210,7 @@ export async function init() {
   }
 
   document.addEventListener("keydown", (event) => {
+    if (event.target.matches?.("input,select,textarea") && event.code!=="Escape") return;
     if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
     down.add(event.code); keyAction(event.code, true, event.repeat);
     if (game && event.code === game.keys.jump && !event.repeat && ui.currentPanel == null) jumpPressed = true;
