@@ -124,11 +124,18 @@ def test_no_console_errors(server_url, page):
     expect(page.locator("#hud")).to_be_visible()
     assert errors == []
 
+def _visit_professional(page, npc_id, service):
+    page.evaluate("""id => {
+        const g=__GAME.current, npc=g.npcs.find(n=>n.id===id);
+        Object.assign(g.player,{x:npc.x,z:npc.z});
+        g.refreshInteraction();
+    }""", npc_id)
+    page.keyboard.press("e")
+    page.locator(f'[data-choice="service:{npc_id}:{service}"]').click(timeout=5000)
+
 def test_workshop(server_url, page):
     _new_mage(server_url, page)
-    page.evaluate("Object.assign(__GAME.current.player,{x:10,z:4})")
-    page.keyboard.press("i")
-    page.locator('[data-value="forge"]').first.click()
+    _visit_professional(page, "blacksmith", "forge")
     page.locator('[data-text="name"]').fill("Silver echo")
     for i in range(4):
         page.locator('[data-op="stock"]').nth(i).click()
@@ -160,8 +167,7 @@ def test_lab(server_url, page):
 
 def test_custom_spell(server_url, page):
     _new_mage(server_url, page)
-    page.keyboard.press("k")
-    page.locator('[data-value="spells"]').click(timeout=4000)
+    _visit_professional(page, "scribe", "spells")
     page.locator('[data-text="spellName"]').fill("North star")
     page.locator('[data-op="saveSpell"]').click(timeout=4000)
     page.locator('[data-op="equipSpell"]').click(timeout=4000)
@@ -171,18 +177,30 @@ def test_custom_spell(server_url, page):
     page.locator("#continue-game").click(timeout=4000)
     expect(page.locator('[data-skill="0"]')).to_have_attribute("title", "North star")
 
-def test_all_workshop_tabs_and_map(server_url, page):
+def test_profession_panels_and_map(server_url, page):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     _new_mage(server_url, page)
     page.set_viewport_size({"width": 390, "height": 844})
-    page.keyboard.press("i")
-    page.locator('[data-value="forge"]').first.click(timeout=5000)
-    for tab in ["gear","sheet","lab","spells","party","home","paths","guilds","gather","sky","runes","archive","forge"]:
-        page.locator(f'nav [data-value="{tab}"]').click(timeout=5000)
+    specialists = {"forge":"blacksmith","spells":"scribe","paths":"trainer","gather":"toolmaker","nursery":"gardener"}
+    stations = {"guilds":"guild","runes":"enchant","home":"home"}
+    for tab in ["gear","sheet","lab","spells","party","home","paths","guilds","gather","sky","runes","archive","forge","nursery"]:
+        if tab in specialists:
+            _visit_professional(page, specialists[tab], tab)
+        elif tab in stations:
+            page.evaluate("""kind => {
+                const g=__GAME.current, p=g.interactables.find(n=>n.kind===kind);
+                Object.assign(g.player,{x:p.x,z:p.z});g.refreshInteraction();
+            }""",stations[tab])
+            page.keyboard.press("e")
+        else:
+            page.keyboard.press({"party":"Escape","sky":"Escape","archive":"j"}.get(tab,"i"))
+            if tab=="lab":
+                page.locator('[data-action="open-alchemy"]').click()
+            page.locator(f'#overlay-content [data-value="{tab}"]').click(timeout=5000)
         assert page.evaluate("__GAME.ui.currentPanel.tab") == tab
         assert page.evaluate("document.querySelector('#overlay-content').scrollWidth <= document.querySelector('#overlay-content').clientWidth + 2"), tab
-    page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
     page.keyboard.press("m")
     page.locator("[data-map-filter]").select_option("guild", timeout=5000)
     page.locator("button[data-map-id]").first.click(timeout=5000)
@@ -200,10 +218,12 @@ def test_touch_hebrew_and_old_save(server_url, browser):
     page.locator("#new-game").tap(timeout=6000)
     page.locator("#begin-game").tap(timeout=6000)
     page.locator("#inventory-button").tap(timeout=6000)
-    page.locator('[data-value="forge"]').first.tap(timeout=6000)
-    page.locator('nav [data-value="sheet"]').tap(timeout=6000)
+    page.locator('#overlay-content [data-value="sheet"]').tap(timeout=6000)
     expect(page.locator(".work")).to_contain_text("מאנה")
     page.set_viewport_size({"width": 844, "height": 390})
+    page.locator(".panel-close").tap(timeout=6000)
+    page.locator("#pause-button").tap(timeout=6000)
+    page.locator('[data-action="pause-action"][data-value="quests"]').tap(timeout=6000)
     page.locator('nav [data-value="archive"]').tap(timeout=6000)
     assert page.evaluate("__GAME.ui.currentPanel.tab") == "archive"
     page.evaluate("""() => {

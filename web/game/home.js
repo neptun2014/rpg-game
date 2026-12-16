@@ -1,5 +1,5 @@
 import {pay} from "./attributes.js";
-import {ingredients,material} from "./alchemy.js?v=20261216-workshop";
+import {ingredients,material} from "./alchemy.js?v=20261216-professions";
 import {metals,findItem} from "./forge.js";
 export const homestead={x:-17,z:-4,zone:0,kind:"home",id:"haven-home",color:"#fbcc89"};
 export const atHome=g=>g.zoneIndex===0&&g.near(g.player,homestead,4.4);
@@ -52,6 +52,8 @@ export function homeView({s,g,d,w,t,l,btn,select,esc}){
  <h3>${t("בית הגפן","Vine cottage")} · ${h.rooms.map(i=>rooms[i][l]).join(" / ")}</h3>
  ${rooms.map((r,i)=>h.rooms.includes(i)?i>=7?btn("theme",r[l],i):"":btn("room",r[l]+" "+fees[i]+" ◈",i,s.gold>=fees[i])).join("")}
  <small>${t("ספרייה פותחת דרגת לחשים. תחנות פועלות בבית. ארון שומר ציוד בנפרד.","Library unlocks a spell tier. Stations function here. Showcase stores gear separately.")}</small>
+ ${h.rooms.includes(1)?btn("go","⚒ "+rooms[1][l],"forge"):""}
+ ${h.rooms.includes(3)?btn("go","✧ "+rooms[3][l],"runes"):""}
  ${h.rooms.includes(2)?`<button class="compact-button" data-action="open-alchemy">⚗ ${rooms[2][l]}</button>`:""}
  ${h.rooms.includes(6)?w.items.filter(i=>w.equipped[i.slot]!==i.id).map(i=>btn("display",(i.stored?"↩ ":"◆ ")+i.name,i.id)).join(""):""}</article>
  <details><summary>${t("מחסן","Storage")}</summary>

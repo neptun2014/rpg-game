@@ -1,18 +1,19 @@
+import {services,serviceLabels,nearService} from "./services.js";
 import {record} from "./archive.js";
 import {vaultOpen,clearVault} from "./vaults.js";
 import {milestone,recruit,updateFriends} from "./friends.js";
-import {atHome} from "./home.js";
-import {sky,updateSky} from "./sky.js";
-import {reaction,caravan,pathBonus} from "./paths.js";
-import {track} from "./guilds.js";
+import {atHome} from "./home.js?v=20261216-professions";
+import {sky,updateSky} from "./sky.js?v=20261216-professions";
+import {reaction,caravan,pathBonus} from "./paths.js?v=20261216-professions";
+import {track} from "./guilds.js?v=20261216-professions";
 import {castDesign,savedSpells} from "./spells.js";
 import {gather} from "./resources.js";
 import { wear } from "./forge.js";
 import { migrate, equipment, strongest, protection } from "./attributes.js";
-import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261216-workshop";
-import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261216-workshop";
-import { GameAudio } from "./audio.js?v=20261216-workshop";
-import { ingredients, potions, blend } from "./alchemy.js?v=20261216-workshop";
+import { baseSkillSlots, campaignById, campaignConversations, classUpgrades, enemies, extraSlotCosts, fortressRoute, jobs, maxPerkRank, perkRank, perkValues, questFieldwork, rarity, sideQuests, skills, skillsByJob, skillCosts, skillSlotLimit, waterwheel, zones, itemNames } from "./content.js?v=20261216-professions";
+import { terrainHeight, createWorld, regionLength, regionHalf } from "./world.js?v=20261216-professions";
+import { GameAudio } from "./audio.js?v=20261216-professions";
+import { ingredients, potions, blend } from "./alchemy.js?v=20261216-professions";
 
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -979,6 +980,8 @@ export class RPGGame {
     const lines = npc.dialog?.[lang] || this.npcLine(npc.id, lang);
     let body = lines?.[0] || (lang === "he" ? "הדרכים ארוכות, אבל הממלכה עוד זוכרת טוב לב." : "The roads are long, but the realm still remembers kindness.");
     let choices = [{ label: lang === "he" ? "להמשיך" : "Continue", action: "close" }];
+    const service=services[npc.id],l=lang==="he"?0:1;
+    const actions=(service?.tabs||[]).map(tab=>({label:serviceLabels[tab][l],action:`service:${npc.id}:${tab}`}));
     const conversation = q?.target === npc.id && campaignConversations[q?.id];
     if (conversation) {
       if (this.nextFieldwork(q.id)) {
@@ -987,6 +990,7 @@ export class RPGGame {
         body = conversation.body[lang];
         choices = conversation.choices.map(choice => ({ label: choice[lang], action: `campaign:${choice.id}` }));
       }
+      choices.push(...actions);
       this.dialogue = true;
       this.emit({ type: "dialog", speaker: npc.name[lang], body, choices, npc });
       return;
@@ -1000,6 +1004,12 @@ export class RPGGame {
       else choices.unshift({ label: lang === "he" ? "מצאתי את התיק שלך" : "I found your satchel", action: "quest" });
     }
     if (["scout", "miner", "guide", "archivist"].includes(npc.id)) choices = [{ label: lang === "he" ? "איך אוכל לעזור?" : "How can I help?", action: "sideboard" }, { label: lang === "he" ? "להתראות" : "Farewell", action: "close" }];
+    if(npc.id==="gardener"&&this.save.workshop.restored){
+      body=lang==="he"?"השתילים כבר פורחים! הכנתי מהם שיקויים לדרך.":"The seedlings are blooming! I made tonics for the road.";
+    }else if(service){
+      body=service.tip[l];
+      choices.splice(choices.length-1,0,...actions);
+    }
     this.dialogue = true; this.emit({ type: "dialog", speaker: npc.name[lang], body, choices, npc });
   }
 
@@ -1017,6 +1027,11 @@ export class RPGGame {
 
   choose(action) {
     this.dialogue = false; this.emit({ type: "dialogClose" });
+    if (action.startsWith("service:")) {
+      const [,id,tab]=action.split(":");
+      if(nearService(this,tab,id)) this.emit({type:"panel",panel:tab==="alchemy"?"alchemy":"work",tab});
+      return;
+    }
     if (action.startsWith("wheel-")) { this.chooseWaterwheel(action); return; }
     if (action.startsWith("campaign:")) {
       const quest = this.currentQuest(), id = action.slice(9);
@@ -1578,7 +1593,7 @@ export class RPGGame {
   baseHit() { return Math.round((24+this.save.level*1.35+(this.legacy("weapon")?12:0)+this.bonus("damage"))*this.job.stats.damage*(1+this.perkBonus("mastery"))); }
   criticalChance() { return Math.min(.85,.11+(this.job.id==="shadow"?.12:0)+this.perkBonus("shadow-edge")+this.bonus("crit")); }
   manaFlow() { return 2.5+this.perkBonus("mage-flow")+this.bonus("flow")+(this.player.manaFlowUntil>this.elapsed?6:0); }
-  nearAlchemyStation() { return atHome(this)&&this.save.workshop.home?.rooms.includes(2)||this.interactables.some(item => item.kind === "alchemy-lab" && distance(item, this.player) < 4.4); }
+  nearAlchemyStation() { return nearService(this,"alchemy")||atHome(this)&&this.save.workshop.home?.rooms.includes(2)||this.interactables.some(item => item.kind === "alchemy-lab" && distance(item, this.player) < 4.4); }
   alchemyLevelNeed(level = this.save.alchemy.level) { return 45 + level * 38; }
   gainAlchemyXp(amount) {
     const state = this.save.alchemy; state.xp += amount;

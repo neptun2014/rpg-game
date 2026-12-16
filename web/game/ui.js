@@ -1,14 +1,15 @@
-import {mapControls,bindMap} from "./navigation.js";
-import {sky} from "./sky.js";
-import {turnIn,orders,offer,buyRare} from "./paths.js";
+import {guildLog} from "./guilds.js?v=20261216-professions";
+import {mapControls,bindMap,professionGuide,locateService} from "./navigation.js?v=20261216-professions";
+import {sky} from "./sky.js?v=20261216-professions";
+import {turnIn,orders,offer,buyRare} from "./paths.js?v=20261216-professions";
 import {ability,active,itemDetails,describe,potionStats} from "./details.js";
-import {knownTraits} from "./alchemy.js?v=20261216-workshop";
+import {knownTraits} from "./alchemy.js?v=20261216-professions";
 import {names} from "./attributes.js";
-import { workshop, workAction, bindWork } from "./workshop.js";
-import { campaignById, campaigns, classUpgrades, enemies, jobs, itemNames, maxPerkRank, rarity, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillCosts, zones } from "./content.js?v=20261216-workshop";
-import { regionHalf, regionLength } from "./world.js?v=20261216-workshop";
-import { audioDefaults } from "./audio.js?v=20261216-workshop";
-import { ingredients, potions } from "./alchemy.js?v=20261216-workshop";
+import { workshop, workAction, bindWork } from "./workshop.js?v=20261216-professions";
+import { campaignById, campaigns, classUpgrades, enemies, jobs, itemNames, maxPerkRank, rarity, saveSlotCount, sideQuests, skillKeys, skills, skillsByJob, skillCosts, zones } from "./content.js?v=20261216-professions";
+import { regionHalf, regionLength } from "./world.js?v=20261216-professions";
+import { audioDefaults } from "./audio.js?v=20261216-professions";
+import { ingredients, potions } from "./alchemy.js?v=20261216-professions";
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const langTable = {
@@ -107,6 +108,8 @@ export class GameUI {
         this.toast(ok?this.tr("buySuccess"):(this.lang==="he"?"בדקו את דרישות ההזמנה והזהב":"Check order requirements and funds"),ok?"reward":"warning");
         this.openPanel("shop",{npc:this.currentPanel.npc});
       }
+      else if (type === "guide") this.openPanel("guide");
+      else if (type === "guide-pin") locateService(this,value);
       else if (type === "work") workAction(this,action.dataset.op,value);
       else if (type === "close") this.closePanel();
       else if (type === "tab") this.openPanel(this.currentPanel?.panel || "quests", { ...this.currentPanel, tab: value });
@@ -196,6 +199,12 @@ export class GameUI {
   }
   showGame() {
     this.currentPanel = null;
+    this.alchemySelection = [];
+    const w=this.cb.game?.save.workshop;
+    if(w && !w.guides?.professions){
+      (w.guides??={}).professions=true;
+      this.toast(this.lang==="he"?"מחפשים בעל מקצוע? פתחו את המדריך במפה או בתפריט ההשהיה.":"Find the profession guide on the map or in the pause menu.");
+    }
     this.title.classList.add("hidden");
     this.hud.classList.remove("hidden");
     this.closeDialog();
@@ -390,7 +399,9 @@ export class GameUI {
     this.closeDialog(); this.currentPanel = { panel, ...options }; this.overlay.classList.remove("hidden"); this.overlay.setAttribute("aria-hidden", "false");
     const content = $("#overlay-content"), game = this.cb.game;
     if (!game && panel !== "pause") return;
-    if (panel === "work") content.innerHTML = workshop(this,game,options.tab);
+    if(game && (panel!=="work"||game.trial?.mode!==options.tab)) game.trial=null;
+    if (panel === "guide") content.innerHTML = professionGuide(this,game);
+    else if (panel === "work") content.innerHTML = workshop(this,game,options.tab);
     else if (panel === "quests") content.innerHTML = this.renderQuests(options.tab || "main", game);
     else if (panel === "map") content.innerHTML = this.renderMap(game);
     else if (panel === "inventory") content.innerHTML = this.renderInventory(game);
@@ -433,14 +444,14 @@ export class GameUI {
     return `${this.panelHeader(title, he ? "אותה דמות, עם הציוד, הכוחות והשדרוגים שכבר רכשת." : "Keep your character, equipment, powers, and upgrades.")}<div class="skill-tree spell-grid">${cards}</div>`;
   }
 
-  closePanel() { if (this.cb.game?.defeated) return; this.currentPanel = null; this.overlay.classList.add("hidden"); this.overlay.setAttribute("aria-hidden", "true"); const entry = this.cb.game?.closest; this.showNearby(entry ? this.cb.game.interactionLabel(entry) : null); }
+  closePanel() { if (this.cb.game?.defeated) return; if(this.cb.game)this.cb.game.trial=null; this.currentPanel = null; this.overlay.classList.add("hidden"); this.overlay.setAttribute("aria-hidden", "true"); const entry = this.cb.game?.closest; this.showNearby(entry ? this.cb.game.interactionLabel(entry) : null); }
 
   panelHeader(title, subtitle = "") { return `<header class="panel-header"><div><h2>${safe(title)}</h2>${subtitle ? `<p>${safe(subtitle)}</p>` : ""}</div><button class="panel-close" data-action="close" aria-label="${safe(this.tr("close"))}">×</button></header>`; }
 
   renderQuests(tab, game) {
     const { quests } = game.campaign;
     let body = "";
-    const tabs = `<nav class="tab-row"><button class="tab-button ${tab === "main" ? "active" : ""}" data-action="tab" data-value="main">${this.tr("main")} · ${game.save.questCompleted.length}/${quests.length}</button><button class="tab-button ${tab === "side" ? "active" : ""}" data-action="tab" data-value="side">${this.tr("side")} · ${Object.values(game.save.side).filter((q) => q.done).length}/${sideQuests.length}</button></nav>`;
+    const tabs = `<nav class="tab-row"><button class="tab-button ${tab === "main" ? "active" : ""}" data-action="tab" data-value="main">${this.tr("main")} · ${game.save.questCompleted.length}/${quests.length}</button><button class="tab-button ${tab === "side" ? "active" : ""}" data-action="tab" data-value="side">${this.tr("side")} · ${Object.values(game.save.side).filter((q) => q.done).length}/${sideQuests.length}</button><button class="tab-button" data-action="work" data-op="go" data-value="archive">${this.lang==="he"?"אנציקלופדיה":"Codex"}</button></nav>`;
     if (tab === "main") {
       body = quests.map((quest, i) => {
         const done = game.save.questCompleted.includes(quest.id), current = game.save.questIndex === i;
@@ -458,7 +469,7 @@ export class GameUI {
       const action = state.done ? this.tr("completed") : state.accepted ? `${state.progress || 0}/${quest.count}` : unlocked ? this.tr("accept") : this.tr("availableAt", { zone });
       return `<article class="quest-row ${state.done ? "done" : state.accepted ? "active" : ""}"><span class="quest-icon">${state.done ? "✓" : "◇"}</span><div><h3>${safe(this.localized(quest.title))}</h3><p>${safe(desc)} · +${quest.xp} XP / ${quest.gold} ◈</p></div>${state.accepted || !unlocked ? `<small>${safe(action)}</small>` : `<button class="compact-button" data-action="accept-side" data-value="${quest.id}">${safe(action)}</button>`}</article>`;
     }).join("");
-    return `${this.panelHeader(this.tr("sideTitle"), `${this.tr("confirmation")}`)}${tabs}<div class="quest-list">${body || `<div class="empty-note">${this.tr("noSide")}</div>`}</div>`;
+    return `${this.panelHeader(this.tr("sideTitle"), `${this.tr("confirmation")}`)}${tabs}${guildLog(game)}<div class="quest-list">${body || `<div class="empty-note">${this.tr("noSide")}</div>`}</div>`;
   }
 
   renderRoadPatrol(game) {
@@ -515,7 +526,7 @@ export class GameUI {
     items.push(...ingredients.filter(item => inventory[`ingredient:${item.id}`] > 0).map(item => ({ key: `ingredient:${item.id}`, name: this.localized(item.name), count: inventory[`ingredient:${item.id}`], rarity: rarity[item.rarity - 1] || rarity[0] })));
     items.push(...potions.filter(item => inventory[`potion:${item.id}`] > 0).map(item => ({ key: `potion:${item.id}`, name: this.localized(item.name), count: inventory[`potion:${item.id}`], rarity: rarity[1] })));
     const itemTiles = items.map((item) => `<div class="item-card" style="--rarity:${item.rarity.color}"><span class="item-icon">${item.key.startsWith("ingredient:") || item.key.startsWith("potion:") ? "⚗" : ({ herb: "❋", mote: "✧", shard: "◈", potion: "⚗", sword: "⚔", cloak: "◉", relic: "⌘", ore: "⬡" })[item.key]}</span><strong>${safe(item.name)} ×${item.count}</strong><small>${this.lang === "he" ? item.rarity.he : item.rarity.en}</small><small>${safe(itemDetails(game,item.key))}</small></div>`).join("");
-    return `${this.panelHeader(this.tr("inventory"), `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("crystalCount", { count: game.save.crystals.length })}`)}<button class="compact-button" data-action="work" data-op="go" data-value="forge">⚒ ${this.lang==="he"?"בית המלאכה וציוד":"Workshop & gear"}</button><button class="compact-button" data-action="work" data-op="go" data-value="sheet">✦ ${this.lang==="he"?"תכונות הדמות":"Character stats"}</button><div class="inventory-layout"><div><div class="item-grid">${itemTiles || `<div class="empty-note" style="grid-column:1/-1">${this.tr("noItems")}</div>`}</div><div class="inventory-actions"><button class="compact-button" data-action="potion">⚗ ${this.tr("usePotion")} · ${inventory.potion || 0}</button><button class="compact-button" data-action="open-alchemy">⚗ ${this.lang === "he" ? "ספר האלכימיה" : "Alchemy book"}</button><button class="compact-button" data-action="achievements">✦ ${this.tr("achievementList")}</button></div></div><aside class="equipment-panel"><h3>${this.tr("equipment")}</h3><div class="equipment-line"><span>${this.tr("weapon")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.weapon)?.name || game.save.equipment.weapon || "—")}</span></div><div class="equipment-line"><span>${this.tr("armor")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.armor)?.name || game.save.equipment.armor || "—")}</span></div><div class="equipment-line"><span>${this.tr("level")}</span><span>${game.save.level} / 50</span></div><div class="equipment-line"><span>${this.tr("xp")}</span><span>${game.save.xp} / ${game.levelNeed()}</span></div><div class="equipment-line"><span>${this.tr("crystals")}</span><span>${game.save.crystals.length} / 5</span></div><div class="inventory-actions"><button class="compact-button" data-action="pause-action" data-value="save">${this.tr("saveNow")}</button><button class="compact-button" data-action="pause-action" data-value="export">${this.tr("exportSave")}</button></div></aside></div>`;
+    return `${this.panelHeader(this.tr("inventory"), `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("crystalCount", { count: game.save.crystals.length })}`)}<button class="compact-button" data-action="work" data-op="go" data-value="gear">◆ ${this.lang==="he"?"הציוד שלי":"My gear"}</button><button class="compact-button" data-action="work" data-op="go" data-value="sheet">✦ ${this.lang==="he"?"תכונות הדמות":"Character stats"}</button><div class="inventory-layout"><div><div class="item-grid">${itemTiles || `<div class="empty-note" style="grid-column:1/-1">${this.tr("noItems")}</div>`}</div><div class="inventory-actions"><button class="compact-button" data-action="potion">⚗ ${this.tr("usePotion")} · ${inventory.potion || 0}</button><button class="compact-button" data-action="open-alchemy">⚗ ${this.lang === "he" ? "ספר האלכימיה" : "Alchemy book"}</button><button class="compact-button" data-action="achievements">✦ ${this.tr("achievementList")}</button></div></div><aside class="equipment-panel"><h3>${this.tr("equipment")}</h3><div class="equipment-line"><span>${this.tr("weapon")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.weapon)?.name || game.save.equipment.weapon || "—")}</span></div><div class="equipment-line"><span>${this.tr("armor")}</span><span>${safe(game.save.workshop.items.find(i=>i.id===game.save.workshop.equipped.armor)?.name || game.save.equipment.armor || "—")}</span></div><div class="equipment-line"><span>${this.tr("level")}</span><span>${game.save.level} / 50</span></div><div class="equipment-line"><span>${this.tr("xp")}</span><span>${game.save.xp} / ${game.levelNeed()}</span></div><div class="equipment-line"><span>${this.tr("crystals")}</span><span>${game.save.crystals.length} / 5</span></div><div class="inventory-actions"><button class="compact-button" data-action="pause-action" data-value="save">${this.tr("saveNow")}</button><button class="compact-button" data-action="pause-action" data-value="export">${this.tr("exportSave")}</button></div></aside></div>`;
   }
 
   renderAchievements(game) {
@@ -582,7 +593,8 @@ export class GameUI {
       const cards = available.map(spellCard).join("") || `<p class="empty-note">${labels.allLearned}</p>`;
       catalog = `<h3>${labels.spells}</h3>${section(cards)}<h3>${labels.passives}</h3>${section(passives)}`;
     }
-    return `${this.panelHeader(this.tr("skillTree"), `${this.tr("points")}: ${game.save.skillPoints}`)}<button class="compact-button" data-action="work" data-op="go" data-value="spells">✦ ${he?"יצירת לחשים":"Spellcraft"}</button><section class="skill-section"><h3>${labels.loadout} · ${current.length}/${skillKeys.length}</h3><div class="skill-loadout-grid">${slotRows}</div>${slotButton}</section><nav class="tab-row">${tabs}</nav>${catalog}`;
+    return `${this.panelHeader(this.tr("skillTree"), `${this.tr("points")}: ${game.save.skillPoints}`)}<button class="compact-button" data-action="work" data-op="go" data-value="sets">✦ ${he?"שילובי ציוד וכוחות":"Loadouts"}</button>
+    <button class="compact-button" data-action="guide">${he?"איפה יוצרים לחשים ומתאמנים?":"Where can I craft spells and train?"}</button><section class="skill-section"><h3>${labels.loadout} · ${current.length}/${skillKeys.length}</h3><div class="skill-loadout-grid">${slotRows}</div>${slotButton}</section><nav class="tab-row">${tabs}</nav>${catalog}`;
   }
 
   renderAlchemy(game) {
@@ -595,7 +607,7 @@ export class GameUI {
       if (!count) return "";
       const known=knownTraits(state,item),knownCount=known.length;
       const visible=known.map(k=>names[k]?.[he?0:1]||traits[k]||k).join(" · ");
-      return `<button class="alchemy-material ${selected.has(item.id) ? "selected" : ""}" data-action="alchemy-select" data-value="${item.id}" aria-pressed="${selected.has(item.id)}"><strong>✦ ${safe(this.localized(item.name))} ×${count}</strong><small>${safe(visible)}${knownCount < item.traits.length ? " · ?" : ""}</small></button>`;
+      return `<button class="alchemy-material ${selected.has(item.id) ? "selected" : ""}" ${station?'data-action="alchemy-select"':"disabled"} data-value="${item.id}" aria-pressed="${selected.has(item.id)}"><strong>✦ ${safe(this.localized(item.name))} ×${count}</strong><small>${safe(visible)}${knownCount < item.traits.length ? " · ?" : ""}</small></button>`;
     }).join("") || `<p class="empty-note">${he ? "אספו מרכיבים מנצנצים ברחבי האזורים." : "Gather magical ingredients across the regions."}</p>`;
     const discovered = [...new Set([...state.recipes,...potions.filter(p=>inventory["potion:"+p.id]>0).map(p=>p.id)])].map(id => potions.find(item => item.id === id)).filter(Boolean).map(potion => {
       const count = inventory[`potion:${potion.id}`] || 0;
@@ -605,8 +617,14 @@ export class GameUI {
     const unstable = inventory["potion:unstable-mixture"] || 0;
     const book = `${discovered}${unstable ? `<article class="shop-row"><span class="shop-icon">⚗</span><span><strong>${he ? "תערובת לא יציבה" : "Unstable mixture"} ×${unstable}</strong><small>${he ? "תוצר ניסוי חלש" : "Weak experiment result"}</small></span></article>` : ""}`;
     const effects = state.activeEffects.map(entry => `${safe(this.localizedEffect(entry.effect))} · ${Math.ceil(entry.remaining)}s`).join(" · ") || (he ? "אין השפעות פעילות" : "No active effects");
-    const brew = station ? (he ? "לערבב ולגלות" : "Mix & discover") : (he ? "נדרשת תחנת אלכימיה" : "Alchemy station required");
-    return `${this.panelHeader(he ? "ספר האלכימיה" : "Alchemy Codex", `${he ? "רמה" : "Level"} ${state.level} · ${state.xp}/${game.alchemyLevelNeed()} XP · ${state.recipes.length}/20 ${he ? "מתכונים" : "recipes"}`)}<button class="compact-button" data-action="work" data-op="go" data-value="lab">⚗ ${he?"מחקר, תוצרים ויומן":"Research, batches & log"} · ${selected.size}/5</button><section class="skill-section"><h3>${he ? "ניסויים · בחרי 2–5 מרכיבים" : "Experiments · choose 2–5 ingredients"}</h3><p>${he ? "התכונות נחשפות בניסויים. כל מתכון שנמצא נשמר בספר." : "Traits emerge through experiments. Discovered recipes are saved to this book."}</p><div class="alchemy-materials">${materialCards}</div><div class="inventory-actions"><button class="compact-button" data-action="brew" ${station && selected.size >= 2 && selected.size <= 5 ? "" : "disabled"}>⚗ ${brew} · ${selected.size}/5</button><span class="alchemy-active">${effects}</span></div></section><section class="skill-section"><h3>${he ? "מתכונים שהתגלו" : "Discovered recipes"}</h3><div class="shop-list">${book || `<div class="empty-note">${he ? "עדיין לא התגלה מתכון. נסו לשלב תכונות דומות." : "No recipes discovered yet. Try combining related traits."}</div>`}</div></section>`;
+    const brew = he ? "לערבב ולגלות" : "Mix & discover";
+    const research=station?(he?"מחקר, תוצרים ויומן":"Research, batches & log")+" · "+selected.size+"/5":(he?"תוצרים ויומן":"Batches & log");
+    return `${this.panelHeader(he ? "ספר האלכימיה" : "Alchemy Codex", `${he ? "רמה" : "Level"} ${state.level} · ${state.xp}/${game.alchemyLevelNeed()} XP · ${state.recipes.length}/20 ${he ? "מתכונים" : "recipes"}`)}<button class="compact-button" data-action="work" data-op="go" data-value="lab">⚗ ${research}</button>
+    ${station?`<section class="skill-section"><h3>${he ? "ניסויים · בחרו 2–5 מרכיבים" : "Experiments · choose 2–5 ingredients"}</h3><p>${he ? "התכונות נחשפות בניסויים. כל מתכון שנמצא נשמר בספר." : "Traits emerge through experiments. Discovered recipes are saved to this book."}</p><div class="alchemy-materials">${materialCards}</div><div class="inventory-actions"><button class="compact-button" data-action="brew" ${station && selected.size >= 2 && selected.size <= 5 ? "" : "disabled"}>⚗ ${brew} · ${selected.size}/5</button></div></section>`:`
+    <p>${he?"לרקיחה גשו לנימה, לסרן או לתחנת אלכימיה.":"Visit Nima, Seren or a still to brew."}</p>
+    <button class="compact-button" data-action="guide">⚗ ${he?"איפה רוקחים?":"Where can I brew?"}</button>
+    <details><summary>${he?"המרכיבים שלי":"My ingredients"}</summary><div class="alchemy-materials">${materialCards}</div></details>`}
+    <span class="alchemy-active">${effects}</span><section class="skill-section"><h3>${he ? "מתכונים שהתגלו" : "Discovered recipes"}</h3><div class="shop-list">${book || `<div class="empty-note">${he ? "עדיין לא התגלה מתכון. נסו לשלב תכונות דומות." : "No recipes discovered yet. Try combining related traits."}</div>`}</div></section>`;
   }
 
   localizedEffect(effect) {
@@ -653,12 +671,17 @@ export class GameUI {
       }
     }
     const trust = discountText ? (he ? ` · הנחת מוניטין ${discountText}%` : ` · ${discountText}% reputation discount`) : "";
-    return `${this.panelHeader(sellerName, `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("shopBlurb")}${trust}`)}${tabs}${npcId==="blacksmith"?`<button class="compact-button" data-action="work" data-op="go" data-value="forge">⚒ ${he?"נפחות מתקדמת":"Advanced forge"}</button>`:""}<div class="shop-list">${rows}</div>`;
+    return `${this.panelHeader(sellerName, `${game.save.gold} ◈ ${this.tr("coins")} · ${this.tr("shopBlurb")}${trust}`)}${tabs}${npcId==="blacksmith"?`<button class="compact-button" data-action="work" data-op="go" data-value="forge">⚒ ${he?"נפחות מתקדמת":"Advanced forge"}</button>`:["apothecary","alchemist"].includes(npcId)?`<button class="compact-button" data-action="open-alchemy">⚗ ${he?"רקיחה ומחקר":"Brewing & research"}</button>`:""}
+    ${tab==="sell"&&game.save.workshop.batches.length?`<button class="compact-button" data-action="work" data-op="go" data-value="lab">⚗ ${he?"מכירת תוצרים":"Sell batches"}</button>`:""}<div class="shop-list">${rows}</div>`;
   }
 
   renderPause() {
     const campaignButton = this.cb.game?.save.campaignSwitchUnlocked ? `<button class="button button-ghost" data-action="open-campaigns">${this.lang === "he" ? "לבחור עלילה אחרת" : "Choose another campaign"}</button>` : "";
-    return `${this.panelHeader(this.tr("pause"), this.tr("confirmation"))}<div class="pause-actions"><button class="button button-primary" data-action="pause-action" data-value="resume">${this.tr("resume")}</button>${campaignButton}<button class="button button-ghost" data-action="pause-action" data-value="quests">${this.tr("journal")}</button><button class="button button-ghost" data-action="pause-action" data-value="map">${this.tr("map")}</button><button class="button button-ghost" data-action="pause-action" data-value="inventory">${this.tr("inventory")}</button><button class="button button-ghost" data-action="pause-action" data-value="skills">${this.tr("skillTree")}</button><button class="button button-ghost" data-action="pause-action" data-value="save">${this.tr("saveNow")}</button><button class="button button-ghost" data-action="pause-action" data-value="export">${this.tr("exportSave")}</button><button class="button button-ghost" data-action="pause-action" data-value="return">${this.tr("returnTitle")}</button></div>`;
+    return `${this.panelHeader(this.tr("pause"), this.tr("confirmation"))}<div class="pause-actions"><button class="button button-primary" data-action="pause-action" data-value="resume">${this.tr("resume")}</button>${campaignButton}
+    <button class="button button-ghost" data-action="guide">? ${this.lang==="he"?"מדריך בעלי המקצוע":"Profession guide"}</button>
+    <button class="button button-ghost" data-action="work" data-op="go" data-value="party">${this.lang==="he"?"מלווים":"Companions"}</button>
+    <button class="button button-ghost" data-action="work" data-op="go" data-value="sky">${this.lang==="he"?"זמן ומזג אוויר":"Time & weather"}</button>
+    <button class="button button-ghost" data-action="pause-action" data-value="quests">${this.tr("journal")}</button><button class="button button-ghost" data-action="pause-action" data-value="map">${this.tr("map")}</button><button class="button button-ghost" data-action="pause-action" data-value="inventory">${this.tr("inventory")}</button><button class="button button-ghost" data-action="pause-action" data-value="skills">${this.tr("skillTree")}</button><button class="button button-ghost" data-action="pause-action" data-value="save">${this.tr("saveNow")}</button><button class="button button-ghost" data-action="pause-action" data-value="export">${this.tr("exportSave")}</button><button class="button button-ghost" data-action="pause-action" data-value="return">${this.tr("returnTitle")}</button></div>`;
   }
 
   handlePause(action) {

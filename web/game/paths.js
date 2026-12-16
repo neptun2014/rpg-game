@@ -1,7 +1,7 @@
 import {milestone} from "./friends.js";
 import {pay} from "./attributes.js";
-import {track} from "./guilds.js";
-import {classUpgrades,skills,skillCosts,skillsByJob,perkValues} from "./content.js?v=20261216-workshop";
+import {track} from "./guilds.js?v=20261216-professions";
+import {classUpgrades,skills,skillCosts,skillsByJob,perkValues} from "./content.js?v=20261216-professions";
 import {metals} from "./forge.js";
 export const safeCamp=g=>g.elapsed-g.lastConflictAt>=6&&!g.enemies.some(e=>e.alive&&!e.dummy&&g.isBossActive(e)&&g.near(e,g.player,9));
 const schools={
@@ -48,14 +48,14 @@ export function pathAction(g,op,v){
  }else return false;
  g.cooldowns=g.currentSkills().map(id=>g.remainingCooldown(id));g.refreshGear();return true;
 }
-export function pathView({s,g,w,l,t,btn,esc,stats}){
+export function pathView({s,g,w,l,t,btn,esc,stats},setsOnly=false){
  const free=safeCamp(g);
  return `<p>${t("מחוץ לקרב בלבד · 6 שניות ללא פגיעה ומרחק 9 מאויבים","Outside combat · 6 seconds without hits and 9 units from enemies")}</p>
- <div class="work-grid"><article><h3>${g.job.name[g.lang()]} · ${t("מדרגה 2","Level 2+")}</h3>
+ <div class="work-grid">${setsOnly?"":`<article><h3>${g.job.name[g.lang()]} · ${t("מדרגה 2","Level 2+")}</h3>
  ${schools[s.job].map((name,i)=>`<p>${btn("path",(w.path===i+1?"✓ ":"")+name.split("|")[l]+" · "+(w.path?65:0)+" ◈",i+1,free&&s.level>=2&&w.path!==i+1)}
  ${stats(passives[s.job][i])} · ${i?t("פגיעת יכולת מאטה ב־20% לשתי שניות.","Skill hits slow by 20% for 2s."):t("נזק נכנס −10%. חסימה משיבה 8 מאנה.","Incoming damage −10%. Block restores 8 MP.")}</p>`).join("")}
  <details><summary>${t("איפוס מיומנויות וכוחות","Reset passives & powers")} · +${refund(g)} ✦</summary>
- ${btn("reset",t("אישור איפוס","Confirm reset")+" · "+(50+s.level*5)+" ◈","",free&&refund(g)>0)}</details></article>
+ ${btn("reset",t("אישור איפוס","Confirm reset")+" · "+(50+s.level*5)+" ◈","",free&&refund(g)>0)}</details></article>`}
  <article><h3>${t("ציוד ויכולות","Loadouts")}</h3>
  ${[0,1,2].map(i=>`<div>${i+1} ${btn("storeSet",t("שמירה","Store"),i,free)} ${btn("loadSet",t("טעינה","Load"),i,free&&w.sets?.[i])}
  <small>${(w.sets?.[i]?.bar||[]).map(id=>esc(g.skill(id)?.name[g.lang()]||"–")).join(" · ")}</small></div>`).join("")}</article></div>

@@ -1,5 +1,5 @@
 import {findItem} from "./forge.js";
-import {products} from "./alchemy.js?v=20261216-workshop";
+import {products} from "./alchemy.js?v=20261216-professions";
 import {names,pay} from "./attributes.js";
 export const altars=[{zone:0,x:19,z:-5},{zone:2,x:23,z:4},{zone:5,x:-11,z:15}];
 export const sigils={spell:.065,flow:1.25,speed:.055,resist:.08,guard:1.5,recovery:.09,slow:.1,crit:.035,pulse:9};

@@ -296,6 +296,7 @@ export const enemies = [
   { id: "mordrak", name: { he: "מורדראק", en: "Mordrak" }, zone: 6, hp: 560, damage: 28, speed: 2.3, xp: 650, gold: 250, color: "#d47de0", kind: "boss", boss: true },
 ];
 
+import {services} from "./services.js";
 export const npcs = [
   { id: "elder", zone: 0, name: { he: "מיראל, ראשת הכפר", en: "Mirael, the Elder" }, color: "#e3b27f", kind: "npc", dialog: { he: ["הגעת בדיוק בזמן, נושאת האור. חמשת הגבישים דועכים, והלילה כבר בפתח.", "הדרך לא תיבחן בכוח בלבד. הקשיבי למקומות האלה; הם זוכרים יותר מאיתנו."], en: ["You arrived just in time, lightbearer. The five crystals are fading, and night is closing in.", "Strength alone will not see you through. Listen to these places; they remember more than we do."] } },
   { id: "trader", zone: 1, name: { he: "טובן, סוחר הדרכים", en: "Tovan, the Road Merchant" }, color: "#d59a60", kind: "shop", dialog: { he: ["היער שינה את שביליו מאז שנגנב הגביש. הסימנים הישנים עדיין שם, מתחת לטחב.", "קחִי את מפת המערה שלי. והפעם אצא לדרך רק אחרי שאארוז את כל השיקויים."], en: ["The woods changed their paths when the crystal was stolen. The old marks are still here, under the moss.", "Take my cave map. This time I'll leave only after I pack every last tonic."] } },
@@ -308,7 +309,11 @@ export const npcs = [
   { id: "alchemist", zone: 2, name: { he: "סֶרֶן, האלכימאי", en: "Seren, the Alchemist" }, color: "#8de4cb", kind: "shop" },
   { id: "guide", zone: 3, name: { he: "רואן, מורה הדרך", en: "Rowan the Guide" }, color: "#a1c6d3", kind: "npc" },
   { id: "archivist", zone: 4, name: { he: "הארכיונאית אליס", en: "Elyse the Archivist" }, color: "#b697bd", kind: "npc" },
-];
+  { id:"gardener", zone:0, kind:"npc", color:"#8be797", name:{he:"אורה הגננית",en:"Ora the Gardener"} },
+  { id:"scribe", zone:0, kind:"npc", color:"#ac84ed", name:{he:"ליר הקוסמת",en:"Lir the Mage"} },
+  { id:"trainer", zone:0, kind:"npc", color:"#cb854a", name:{he:"ארז המאמן",en:"Erez the Trainer"} },
+  { id:"toolmaker", zone:0, kind:"npc", color:"#6db6ad", name:{he:"עדי בונת הכלים",en:"Adi the Toolmaker"} },
+].map(n=>services[n.id]?{...n,x:services[n.id].x,z:services[n.id].z}:n);
 
 const SIDE_TITLES = {
   herbs: ["עשבי מרפא", "A Healing Hand"], mosslings: ["פינוי השביל", "Clear the Trail"], scout: ["הודעת הסיירת", "A Scout's Message"], fireflies: ["אבק פיות", "Glimmer Dust"],

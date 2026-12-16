@@ -50,9 +50,19 @@ export function guildAction(g,v){
  (w.guilds||={})[v]=r+1;g.save.reputation[guild.id]=r+1;
  return true;
 }
+export function guildLog(g){
+ const l=g.lang()==="he"?0:1,w=g.save.workshop;
+ const rows=guilds.filter(x=>level(w,x.index)>=0).map(x=>{
+   const r=level(w,x.index),task=x.tasks[r];
+   const target=task?pair(task[2])[l]+" · "+pair(goals[task[0]])[l]+" "+progress(g,task[0])+"/"+task[1]:"✓";
+   return `<p>${x.name[l]} · ${r}/5 · ${target}
+   <button class="compact-button" data-action="guide-pin" data-value="${x.id}">⚑ ${l?"Pin banner":"סימון הדגל"}</button></p>`;
+ });
+ return rows.length?`<section class="work"><details><summary>${l?"My guilds":"הגילדות שלי"}</summary>${rows.join("")}</details></section>`:"";
+}
 export function guildView({t,l,w,g,btn}){
  return `<p>${t("גשו לדגל הזהוב באזור הרשום להצטרפות ולדיווח. כל משימה מוסיפה 1 מוניטין. דרגה 5 מעניקה שתי נקודות מיומנות.","Visit the region’s gold banner to join and report. Each task grants 1 reputation. Rank 5 grants two skill points.")}</p><div class="work-grid">`+
- guilds.map(x=>{
+ guilds.filter(x=>x.zone===g.zoneIndex&&g.near(g.player,x,4.4)).map(x=>{
   const r=level(w,x.index),[key,n,title]=x.tasks[Math.max(0,r)]||[],at=x.zone===g.zoneIndex&&g.near(g.player,x,4.4);
   return `<article><h3>${x.name[l]} · ${Math.max(0,r)}/5</h3>${x.leader[l]} · ${t("אזור","Region")} ${x.zone+1} · <bdi>${x.x}, ${x.z}</bdi>
   <p>${x.story[l]}</p>${r===5?"✦ ✓":r<0?btn("guild",t("הצטרפות","Join"),x.index,at):`<strong>${pair(title)[l]}</strong>

@@ -1,5 +1,5 @@
 import {pay} from "./attributes.js";
-import {safeCamp} from "./paths.js";
+import {safeCamp} from "./paths.js?v=20261216-professions";
 const climates=[
  ["clear","☀","בהיר · ללא שינוי","Clear · no modifiers"],
  ["drizzle","☂","גשם · צמחים +1, מים +15%","Rain · plants +1, water +15%"],
@@ -18,8 +18,9 @@ export function updateSky(g){
  const {climate,hour,night,day}=sky(g);
  g.time=hour;g.weather=climate[0];g.night=night;
  const w=g.save.workshop;
- if(g.zoneIndex===0&&w.restored&&!g.npcs.some(n=>n.id==="gardener")){
-   g.npcs=[...g.npcs,{id:"gardener",kind:"shop",x:4,z:16,name:{he:"אורה הגננית",en:"Ora the gardener"},color:"#8be797"}];
+ if(g.zoneIndex===0&&w.restored){
+   const gardener=g.npcs.find(n=>n.id==="gardener");
+   if(gardener)gardener.kind="shop";
  }
  if(g.routine!==night||g.routineZone!==g.zoneIndex){
    g.routine=night;g.routineZone=g.zoneIndex;
@@ -49,13 +50,16 @@ export function skyAction(g,op){
  }else return false;
  updateSky(g);return true;
 }
-export function skyView({g,w,t,l,btn}){
+export function skyView({w,g,t,l,btn}){
  const {climate,day,hour,night}=sky(g);
  return `<article><h3>${climate[1]} ${t("יום","Day")} ${day} · ${Math.floor(hour*24)}h · ${night?t("לילה","Night"):t("יום","Day")}</h3>
  <p>${climate[2+l]} · ${45-Math.floor(w.clock%45)}s</p>
  <p>${t("לילה סוער מזמן רוח נדירה מחוץ לכפר. בכל יום רביעי יש פסטיבל והנחת 5% עד לתקרה של 18%. המתנה מסיימת חיזוקים קצרים.","Stormy nights summon a rare spirit outside Haven. Every fourth day a festival grants a 5% discount up to the 18% cap. Waiting ends short buffs.")}</p>
  ${btn("wait",t("המתנה מחוץ לקרב","Wait outside combat")+" · 45s","",safeCamp(g))}
- </article><article><h3>${t("בקשת הכפר","Village request")}</h3>
- ${w.restored?t("הגינה שוקמה ואורה מוכרת שיקויים ליד ערוגות הכפר.","The garden has recovered. Ora sells tonics near the beds."):t("עזרו לאורה להקים את המשתלה כדי לפתוח חנות ולקבל נקודת מוניטין אצל המרפאה.","Help Ora open a nursery shop and gain one apothecary reputation.")+btn("restore",t("בכפר · 2 עשבים","In Haven · 2 herbs")+" + 25 ◈","",g.zoneIndex===0&&safeCamp(g))}
+ </article>`;
+}
+export function nurseryView({g,w,t,btn}){
+ return `<article><h3>${t("אורה הגננית","Ora the Gardener")}</h3>
+ ${w.restored?t("הגינה שוקמה ואורה מוכרת שיקויים ליד ערוגות הכפר.","The garden has recovered. Ora sells tonics near the beds."):t("עזרו לאורה להקים את המשתלה כדי לפתוח חנות ולקבל נקודת מוניטין אצל הרוקחת.","Help Ora open a nursery shop and gain one apothecary reputation.")+btn("restore",t("שיקום · 2 עשבים","Restore · 2 herbs")+" + 25 ◈","",g.zoneIndex===0&&safeCamp(g))}
  </article>`;
 }

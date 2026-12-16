@@ -1,15 +1,17 @@
+import {professionGuide} from "./navigation.js?v=20261216-professions";
+import {nearService} from "./services.js";
 import {archiveView,legacy} from "./archive.js";
 import {vaultView,vaultAction} from "./vaults.js";
 import {partyView,companionAction} from "./friends.js";
-import {homeView,homeAction} from "./home.js";
-import {skyAction,skyView} from "./sky.js";
-import {guildAction,guildView} from "./guilds.js";
-import {pathAction,pathView} from "./paths.js";
+import {homeView,homeAction} from "./home.js?v=20261216-professions";
+import {skyAction,skyView,nurseryView} from "./sky.js?v=20261216-professions";
+import {guildAction,guildView} from "./guilds.js?v=20261216-professions";
+import {pathAction,pathView} from "./paths.js?v=20261216-professions";
 import {spellAction,spellView,spellDefaults} from "./spells.js";
 import {gathering,upgradeTool} from "./resources.js";
 import {runeView,inscribe} from "./runes.js";
 import {sheet} from "./details.js";
-import {labDefaults,labAction,labView} from "./lab.js";
+import {labDefaults,labAction,labView} from "./lab.js?v=20261216-professions";
 import {pay,names,fmt} from "./attributes.js";
 import {metals,kinds,qualities,branches,smith,findItem,signature,totals,preview,train,forge,changeGear,refineCost,repairCost,score,forgeLevel} from "./forge.js";
 const esc=v=>String(v??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
@@ -84,30 +86,39 @@ function gearView(c){
   <p>${stats(totals(i))}</p>${worn?"":delta(totals(i),current?totals(current):g.legacy(i.slot)?i.slot==="weapon"?{damage:12}:{hp:16}:{})}
   <details><summary>${t("מקורות","Sources")}</summary>${i.sources.map(x=>`<p>${metals[x.metal]?.name[l]||x.rune} · ${stats(x.stats)}</p>`).join("")}</details>
   ${btn("wear",worn?t("הסרה","Unequip"):t("לבישה","Equip"),i.id,worn||i.life>0)}
-  ${btn("edit",t("רכיבים","Parts"),i.id)}
+  ${at?`${btn("edit",t("רכיבים","Parts"),i.id)}
   ${i.life<i.max?btn("repair",t("תיקון","Repair")+" "+repairCost(i)+" ◈",i.id,at):""}
   ${i.rank<5?`<details><summary>${t("שיפור","Upgrade")} +${i.rank+1}</summary>${delta(totals(up),totals(i))} · ◆ +1 · ♥ ${up.max} ${btn("refine",refineCost(w,i)+" ◈",i.id,at)}</details>`:""}
-  ${worn?"":`<details><summary>${t("מכירה ופירוק","Sale & salvage")}</summary>${btn("sell",i.sale+" ◈",i.id,at)}${btn("salvage",i.parts.slice(0,2).map(v=>metals[v].name[l]).join(" + "),i.id,at)}</details>`}</article>`;
+  ${worn?"":`<details><summary>${t("מכירה ופירוק","Sale & salvage")}</summary>${btn("sell",i.sale+" ◈",i.id,at)}${btn("salvage",i.parts.slice(0,2).map(v=>metals[v].name[l]).join(" + "),i.id,at)}</details>`}`:""}</article>`;
  }).join("")+"</div>";
 }
 export function workshop(ui,g,tab="forge"){
  const c=context(g),{t,btn,s}=c;
- const tabs={archive:t("אנציקלופדיה","Codex"),party:t("מלווים","Party"),home:t("בית","Home"),sky:t("עולם","World"),guilds:t("גילדות","Guilds"),paths:t("התמחות","Paths"),spells:t("לחשים","Spells"),gather:t("איסוף","Gather"),runes:t("כישוף","Enchant"),sheet:t("תכונות","Stats"),lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
- const screens={archive:archiveView,vault:vaultView,party:partyView,home:homeView,sky:skyView,guilds:guildView,paths:pathView,spells:spellView,gather:gathering,runes:runeView,sheet,lab:labView,gear:gearView,forge:forgeView};
+ const tabs={nursery:t("המשתלה","Nursery"),sets:t("שילובי ציוד וכוחות","Loadouts"),archive:t("אנציקלופדיה","Codex"),party:t("מלווים","Party"),home:t("בית","Home"),sky:t("עולם","World"),guilds:t("גילדות","Guilds"),paths:t("התמחות","Paths"),spells:t("לחשים","Spells"),gather:t("איסוף","Gather"),runes:t("כישוף","Enchant"),sheet:t("תכונות","Stats"),lab:t("מחקר","Research"),forge:t("נפחות","Forge"),gear:t("ציוד","Gear")};
+ const screens={nursery:nurseryView,sets:ctx=>pathView(ctx,true),archive:archiveView,vault:vaultView,party:partyView,home:homeView,sky:skyView,guilds:guildView,paths:ctx=>pathView(ctx),spells:spellView,gather:gathering,runes:runeView,sheet,lab:labView,gear:gearView,forge:forgeView};
+ if((["spells","paths","gather","nursery"].includes(tab)&&!nearService(g,tab))||(tab==="forge"&&!smith(g)))return professionGuide(ui,g);
+ if(tab==="lab"&&!g.nearAlchemyStation())tabs.lab=t("תוצרים ויומן","Batches & log");
  const body=g.trial?trialView(c):screens[tab](c,ui);
  const help={
   forge:t("בחרו ארבעה רכיבים ליד הנפח בכפר. לחצו על + כדי לקנות יחידה חסרה.","Choose four parts near the village smith. Use + to buy one missing unit."),
-  lab:t("בחרו מרכיבים בספר וחזרו לכאן ליד תחנה.","Choose ingredients in the book and return here near a still."),
+  spells:t("בחרו יסוד, צורה והתנהגות. אחרי השמירה בחרו מקש ולחצו על ציוד.","Choose an element, shape and behavior. Save, select a slot and equip."),
+  paths:t("ההתמחות הראשונה בחינם מרמה 2. אפשר לשמור שילובי ציוד וכוחות גם במסך הכוחות.","Your first path is free at level 2. Save loadouts from Skills at any time outside combat."),
+  runes:t("הכינו תמצית במעבדה ובחרו פריט שחישלתם. לכל רונה דרושה קיבולת פנויה.","Make an essence at a lab and choose forged gear. Each rune needs free capacity."),
   party:t("התקרבו למלווה ליד הכפר ולחצו על פעולה כדי לצרף אותו.","Approach a companion in Haven and interact to recruit."),
   guilds:t("גשו לדגל והצטרפו. אפשר להיות חברים בכמה גילדות.","Approach a banner and join. Multiple memberships are allowed."),
   gear:t("לחצו על לבישה כדי להפעיל את הבונוסים של ציוד שיצרתם.","Equip crafted items to activate their bonuses.")
  };
  const seen=c.w.guides||={};
- return ui.panelHeader(t("בית המלאכה","Workshop")+" · "+(tabs[tab]||t("כספת","Vault")),s.gold+" ◈")+`<section class="work"><nav>${Object.entries(tabs).map(([key,title])=>btn("go",title,key,key!==tab)).join("")}</nav>${!g.trial&&help[tab]&&!seen[tab]?`<aside>${help[tab]} ${btn("guide",t("הבנתי","Got it"))}</aside>`:""}${body}</section>`;
+ const related=tab==="forge"?btn("go",t("תיקון ושיפור ציוד","Repair & upgrade gear"),"gear"):
+   tab==="gear"&&smith(g)?btn("go",t("חישול ציוד חדש","Forge new gear"),"forge"):"";
+ const links=g.trial?"":related+`<button class="compact-button" data-action="guide">? ${t("מדריך בעלי המקצוע","Profession guide")}</button>`;
+ return ui.panelHeader(tabs[tab]||t("כספת","Vault"),s.gold+" ◈")+`<section class="work">${links}${!g.trial&&help[tab]&&!seen[tab]?`<aside>${help[tab]} ${btn("guide",t("הבנתי","Got it"))}</aside>`:""}${body}</section>`;
 }
 export function workAction(ui,op,v){
  const g=ui.cb.game,c=context(g),{d,s,w,t}=c;
  let tab=ui.currentPanel?.tab||"forge",ok=true;
+ if((tab==="spells"&&!nearService(g,"spells"))||(tab==="paths"&&!nearService(g,"paths"))||
+    (op==="tool"&&!nearService(g,"gather"))||(["edit","train","plan","new"].includes(op)&&!smith(g)))return;
  if(op==="go"){g.trial=null;tab=v;if(v==="lab"){d.ids=[...ui.alchemySelection];d.control=.5;}}
  else if(op==="guide")w.guides[tab]=true;
  else if(op==="trial")startTrial(g,v);
@@ -123,9 +134,10 @@ export function workAction(ui,op,v){
  else if(tab==="vault"){ok=vaultAction(g,op,v);if(ok==="fight"){ui.closePanel();return;}}
  else if(tab==="party")ok=companionAction(g,d,op,v);
  else if(tab==="home")ok=homeAction(g,d,op,v);
- else if(tab==="sky")ok=skyAction(g,op);
+ else if(tab==="sky")ok=op==="wait"&&skyAction(g,op);
+ else if(tab==="nursery")ok=op==="restore"&&nearService(g,"nursery")&&skyAction(g,op);
  else if(tab==="guilds")ok=guildAction(g,v);
- else if(tab==="paths")ok=pathAction(g,op,v);
+ else if(tab==="paths"||tab==="sets")ok=(tab==="paths"||["storeSet","loadSet"].includes(op))&&pathAction(g,op,v);
  else if(tab==="spells")ok=spellAction(g,d,op,v);
  else if(op==="tool")ok=upgradeTool(g);
  else if(tab==="runes"){

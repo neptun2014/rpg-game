@@ -1,6 +1,6 @@
 import {milestone} from "./friends.js";
 import {metals} from "./forge.js";
-import {ingredients} from "./alchemy.js?v=20261216-workshop";
+import {ingredients} from "./alchemy.js?v=20261216-professions";
 import {pay} from "./attributes.js";
 export const deposits=Array.from({length:7},(_,zone)=>{
  const stock=metals.filter(x=>x.zone===zone),plants=ingredients.filter(m=>m.zone===zone);

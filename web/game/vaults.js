@@ -1,4 +1,4 @@
-import {enemies} from "./content.js?v=20261216-workshop";
+import {enemies} from "./content.js?v=20261216-professions";
 import {pay} from "./attributes.js";
 export const vaults=[
  ["קבר הגחלים|Cinder tomb","שומרת הפיח|Soot warden",1],

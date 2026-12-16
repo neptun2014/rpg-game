@@ -1,10 +1,10 @@
 import {chambers} from "./vaults.js";
 import {friends} from "./friends.js";
-import {homestead} from "./home.js";
+import {homestead} from "./home.js?v=20261216-professions";
 import {deposits} from "./resources.js";
-import {guilds} from "./guilds.js";
+import {guilds} from "./guilds.js?v=20261216-professions";
 import {altars} from "./runes.js";
-import { campaignById, enemies, npcs, questFieldwork, siegeBoss, waterwheel, zones } from "./content.js?v=20261216-workshop";
+import { campaignById, enemies, npcs, questFieldwork, siegeBoss, waterwheel, zones } from "./content.js?v=20261216-professions";
 
 export const regionLength = 96;
 export const regionHalf = regionLength / 2;
@@ -24,13 +24,13 @@ const point = (zone, x, z, y = 0) => [x, terrainHeight(zone, x, z) + y, z];
 
 function buildNpcPositions(zone) {
   const base = {
-    0: { elder: [-8, 4], blacksmith: [10, 4], apothecary: [13, 0], board: [-13, 0] },
+    0: { elder: [-8, 4], board: [-13, 0] },
     1: { trader: [8, -3], scout: [-10, -2] },
-    2: { miner: [-9, -5], alchemist: [14, -5] }, 3: { guide: [-9, 0] }, 4: { archivist: [9, 2] },
+    3: { guide: [-9, 0] }, 4: { archivist: [9, 2] },
     5: { spirit: [0, 8] },
   }[zones.indexOf(zone)] || {};
   return npcs.filter((npc) => npc.zone === zones.indexOf(zone)).map((npc) => {
-    const [x, z] = base[npc.id] || [0, 0];
+    const [x, z] = base[npc.id] || [npc.x ?? 0, npc.z ?? 0];
     return { ...npc, x, z, position: point(zone, x, z, 1.2) };
   });
 }

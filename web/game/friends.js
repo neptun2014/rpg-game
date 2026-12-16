@@ -1,5 +1,5 @@
 import {pay} from "./attributes.js";
-import {safeCamp} from "./paths.js";
+import {safeCamp} from "./paths.js?v=20261216-professions";
 const pets=["דרקון קטן|Drakeling","פינגווין קרח|Frost penguin","שועל אור|Dawn fox","חתול צל|Shade cat","ינשוף|Moon owl","גולם קטן|Pebble","רוח יער|Wisp","פרפר חלומות|Dream moth","אייל שמים|Sky stag","עורב שמש|Sun raven"];
 const allies=[
  ["יערה · מרפאה|Yara · Healer","עזבתי את המרפאה לחפש את אחי. אספו איתי 8 צמחים ומינרלים.|I left the clinic to find my brother. Gather 8 resources with me."],

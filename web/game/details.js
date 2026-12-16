@@ -1,7 +1,7 @@
-import {pathBonus} from "./paths.js";
+import {pathBonus} from "./paths.js?v=20261216-professions";
 import {names,fmt,protection} from "./attributes.js";
-import {skills,perkValues,classUpgrades} from "./content.js?v=20261216-workshop";
-import {material,potions} from "./alchemy.js?v=20261216-workshop";
+import {skills,perkValues,classUpgrades} from "./content.js?v=20261216-professions";
+import {material,potions} from "./alchemy.js?v=20261216-professions";
 export function potionStats(g,p){
  const q=g.save.inventory["quality:potion:"+p.id]||1;
  return {power:p.power*q*(1+Math.min(.5,(g.save.alchemy.level-1)*.025)),duration:p.duration*q};

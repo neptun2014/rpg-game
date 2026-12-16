@@ -251,7 +251,12 @@ export function createRenderer(canvas, quality = "high") {
     ellipse(.23, .11, .05, .05, "#e4c17d", "#fff0c4", .02);
     ctx.strokeStyle = rgba("#fff0cc", .3); ctx.lineWidth = .035;
     ctx.beginPath(); ctx.moveTo(-.26, -.23); ctx.lineTo(-.31, .34); ctx.moveTo(.26, -.23); ctx.lineTo(.3, .35); ctx.stroke();
-    if (actor.kind === "shop" || actor.kind === "board") {
+    const badge = {blacksmith:"⚒",apothecary:"⚗",alchemist:"⚗",scribe:"✦",trainer:"✪",toolmaker:"⚙",miner:"⚙",gardener:"❧"}[actor.id];
+    if (badge && !actor.interactable) {
+      const y=-1.43+.045*Math.sin(time*2);
+      ellipse(0,y,.36,.36,"#142524",color,.046);
+      ctx.fillStyle="#ffdf9f";ctx.font="bold .47px system-ui";ctx.textAlign="center";ctx.fillText(badge,0,y+.16);
+    } else if (!badge && (actor.kind === "shop" || actor.kind === "board")) {
       ctx.fillStyle = "#f2d58e"; ctx.font = "bold .28px Georgia"; ctx.textAlign = "center"; ctx.fillText(actor.kind === "shop" ? "✦" : "?", 0, -1.08);
     }
   }
